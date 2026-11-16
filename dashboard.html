@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF9F4">
+<meta name="description" content="Gate Runner 2027 dashboard: the race to finish the GATE MN syllabus — every runner's completion, pace, mocks and open doubts side by side.">
+<title>Dashboard · Gate Runner 2027</title>
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/dashboard.css">
+</head>
+<body>
+
+<div class="wrap" style="position:relative;overflow:clip">
+
+  <header class="masthead rise rise-1">
+    <div>
+      <p class="eyebrow"><span class="wordmark">Gate&nbsp;Runner&nbsp;2027</span> · Mining Engineering (MN)</p>
+      <nav class="boardnav" id="boardNav" aria-label="Whose board"></nav>
+      <figure class="creed">
+        <blockquote>Three runners, <span class="u">one finish line</span>.</blockquote>
+        <figcaption>The race to a complete syllabus</figcaption>
+      </figure>
+      <p class="lede">Who has closed out the most of the syllabus, who is on pace, and who is
+        scoring in the mocks. Read only; each runner logs work on their own board. Refreshes every half minute.</p>
+    </div>
+    <div class="mast-actions">
+      <button class="iconbtn" id="themeBtn" type="button" title="Next theme (T)" aria-label="Next theme">◐</button>
+      <button class="iconbtn" id="refreshBtn" type="button" title="Refresh now (R)" aria-label="Refresh now">↻</button>
+      <button class="iconbtn" id="printBtn" type="button" title="Print" aria-label="Print">⎙</button>
+    </div>
+  </header>
+
+  <section class="countdown rise rise-2" id="squadPlate" aria-label="Squad summary"></section>
+
+  <div class="sec-head">
+    <h3><span class="idx">01</span> The race</h3>
+    <span class="hint">Syllabus closed out. The ghost marks where each runner should be today to finish on time.</span>
+  </div>
+  <div class="card track" id="track"></div>
+
+  <div class="sec-head">
+    <h3><span class="idx">02</span> Coach's notes</h3>
+    <span class="hint">What needs a nudge this week</span>
+  </div>
+  <div class="card" id="notes"></div>
+
+  <div class="sec-head">
+    <h3><span class="idx">03</span> Leaderboard</h3>
+    <span class="grp" id="sortPills"><span class="cap">Rank by</span>
+      <button class="pill" data-sort="syllabus" type="button">Completion</button>
+      <button class="pill" data-sort="mocks" type="button">Mocks</button>
+      <button class="pill" data-sort="week" type="button">This week</button>
+      <button class="pill" data-sort="streak" type="button">Streak</button>
+    </span>
+  </div>
+  <div class="tablewrap">
+    <table class="squadtable">
+      <thead><tr>
+        <th class="nm">Runner</th>
+        <th>Completion<span class="sub">done · left</span></th>
+        <th>Pace<span class="sub">quota vs ceiling</span></th>
+        <th>Today</th>
+        <th>Last 14 days<span class="sub">pomodoros</span></th>
+        <th>Streak</th>
+        <th>Mocks<span class="sub">last-3 avg · latest</span></th>
+        <th>Doubts</th>
+        <th>Seen</th>
+      </tr></thead>
+      <tbody id="board"></tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">
+    <h3><span class="idx">04</span> Subject by subject</h3>
+    <span class="hint">Who leads each section of the paper</span>
+  </div>
+  <div class="grid-3" id="subjects"></div>
+
+  <div class="sec-head">
+    <h3><span class="idx">05</span> This week's sprint</h3>
+    <span class="hint">Pomodoros per day, last 7 days</span>
+  </div>
+  <div class="card" id="sprint"></div>
+
+  <div class="sec-head">
+    <h3><span class="idx">06</span> Mock scores</h3>
+    <span class="hint">Every logged mock, against the target</span>
+  </div>
+  <div class="card" id="mockCard"></div>
+
+  <div class="sec-head">
+    <h3><span class="idx">07</span> Open doubts</h3>
+    <span class="hint">Shared doubts first: teach those in the weekly session</span>
+  </div>
+  <div class="card" id="doubtCard"></div>
+
+  <footer class="colophon">
+    <span class="livechip" id="netState"><span class="dot busy"></span><span>Loading…</span></span>
+    <span>Gate Runner 2027 · dashboard · read only</span>
+    <span><kbd>R</kbd> refresh · <kbd>T</kbd> theme</span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/merge.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF9F4">
+<meta name="description" content="Gate Runner 2027 — a shared, offline-capable study board for GATE Mining (MN). One board per student: every syllabus topic in every pass, priced in 50-minute pomodoros, mock scores against the target, and the daily quota that clears it before the exam.">
+<title>Gate Runner 2027</title>
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gate Runner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/components.css">
+<!-- each runner's own look; scoped by data-theme, so loading all three is harmless -->
+<link rel="stylesheet" href="styles/themes/herbal.css">
+<link rel="stylesheet" href="styles/themes/labour.css">
+<link rel="stylesheet" href="styles/themes/cyber.css">
+</head>
+<body>
+
+<div class="wrap" style="position:relative;overflow:clip">
+
+  <!-- ============ masthead ============ -->
+  <svg class="sunfield" viewBox="0 0 620 620" aria-hidden="true" focusable="false">
+    <g class="corona">
+      <g class="rays">
+        <g class="ray" stroke-width="2" opacity=".5">
+          <path d="M310 96V26M310 594v-70M96 310H26M594 310h-70"/>
+          <path d="M158.7 158.7 109.2 109.2M510.8 510.8l-49.5-49.5M461.3 158.7l49.5-49.5M158.7 461.3l-49.5 49.5"/>
+        </g>
+        <g class="ray" stroke-width="1.4" opacity=".3">
+          <path d="M420 105.6 448 47M200 572.4 172 514M105.6 200 47 172M572.4 420 514 448"/>
+          <path d="M200 47.6 172 106M420 514.4 448 573M47.6 420 106 448M514.4 200 573 172"/>
+        </g>
+      </g>
+      <circle class="halo" cx="310" cy="310" r="152" stroke-width="1.2" opacity=".38"/>
+      <circle class="halo" cx="310" cy="310" r="196" stroke-width="1" opacity=".22"/>
+      <circle class="halo" cx="310" cy="310" r="248" stroke-width="1" opacity=".12"/>
+      <circle class="disc" cx="310" cy="310" r="108" opacity=".16"/>
+      <circle class="disc" cx="310" cy="310" r="72" opacity=".24"/>
+    </g>
+  </svg>
+
+  <div class="themeart" aria-hidden="true"></div>
+
+  <header class="masthead rise rise-1">
+    <div>
+      <p class="eyebrow"><span class="wordmark">Gate&nbsp;Runner&nbsp;2027</span> · Mining Engineering (MN)</p>
+      <nav class="boardnav" id="boardNav" aria-label="Whose board"></nav>
+      <figure class="creed">
+        <blockquote id="motto">If you want to shine like a sun,<br><span class="u">first burn like a sun</span>.</blockquote>
+        <figcaption id="mottoBy">A. P. J. Abdul Kalam</figcaption>
+      </figure>
+      <p class="lede">Every GATE MN topic in every pass — theory, PYQs, formula sheet, revision — priced in
+        50-minute sittings. The countdown does the arithmetic you keep avoiding: how much you owe per day
+        to finish before the paper, and how far your mocks are from the target.</p>
+    </div>
+    <div class="mast-actions">
+      <button class="lockchip" id="lockBtn" type="button" aria-pressed="false">
+        <span class="key">◇</span><span>Read only</span>
+      </button>
+      <button class="iconbtn" id="themeBtn" type="button" title="Next theme (T)" aria-label="Next theme">◐</button>
+      <button class="iconbtn" id="settingsBtn" type="button" title="Settings (S)" aria-label="Settings">⚙</button>
+      <button class="iconbtn" id="backupBtn" type="button" title="Backup and restore (B)" aria-label="Backup and restore">⇅</button>
+      <button class="iconbtn" id="printBtn" type="button" title="Print" aria-label="Print">⎙</button>
+      <button class="iconbtn" id="helpBtn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+    </div>
+  </header>
+
+  <p class="printline" id="printline"></p>
+
+  <!-- ============ countdown plate ============ -->
+  <section class="countdown rise rise-2" id="countdown" aria-label="Exam countdown and workload"></section>
+
+  <span id="barSentinel" aria-hidden="true"></span>
+
+  <!-- ============ command bar ============ -->
+  <div class="commandbar rise rise-3" id="commandbar">
+    <div class="tabs" role="tablist" id="tabs" aria-label="Subject"></div>
+    <div class="filters">
+      <span class="grp"><span class="cap">Yield</span>
+        <button class="pill" data-cls="all" type="button">All</button>
+        <button class="pill" data-cls="1" type="button" title="Asked in most recent papers">High</button>
+        <button class="pill" data-cls="2" type="button" title="Asked now and then, or new in 2027">Lower</button>
+      </span>
+
+      <span class="grp" id="bookPills"><span class="cap">Passes</span></span>
+
+      <span class="grp"><span class="cap">Order</span>
+        <button class="pill" data-sort="priority" type="button">Priority</button>
+        <button class="pill" data-sort="debt" type="button">Heaviest</button>
+        <button class="pill" data-sort="syllabus" type="button">Syllabus</button>
+      </span>
+
+      <button class="pill" id="hideUntaught" type="button" aria-pressed="false">Only what is taught</button>
+
+
+      <span class="grp hidden" id="modeToggle"><span class="cap">Edit</span>
+        <button class="pill" data-mode="marks" type="button">Marks</button>
+        <button class="pill" data-mode="estimates" type="button">Estimates</button>
+      </span>
+
+      <button class="btn ghost sm hidden" id="addChapterBtn" type="button">+ Topic</button>
+      <button class="btn ghost sm hidden" id="undoBtn" type="button">Undo</button>
+
+      <span class="spacer"></span>
+
+      <span class="searchbox">
+        <input id="q" type="search" placeholder="Find a topic…" aria-label="Find a topic">
+        <span class="slash">/</span>
+      </span>
+      <span class="count" id="scopeN"></span>
+    </div>
+  </div>
+
+  <!-- ============ books ============ -->
+  <div class="sec-head">
+    <h3><span class="idx">01</span> Where each pass stands</h3>
+    <span class="hint">Percent closed out, weighted by topic effort</span>
+  </div>
+  <div class="grid-4" id="cards"></div>
+
+  <!-- ============ effort ============ -->
+  <div class="sec-head">
+    <h3><span class="idx">02</span> Effort</h3>
+    <span class="hint">One pomodoro = one unit of study debt repaid</span>
+  </div>
+  <div class="split">
+    <div class="card timer" id="timerCard">
+      <h4>Focus timer</h4>
+      <div id="timerBody"></div>
+      <div class="pace" id="paceChart"></div>
+    </div>
+    <div class="card activity">
+      <h4>Activity<span class="who" id="whoAmI"></span></h4>
+      <div id="activityBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ mocks ============ -->
+  <div class="sec-head">
+    <h3><span class="idx">03</span> Mock tests</h3>
+    <span class="hint">Full papers under exam conditions, against the target score</span>
+  </div>
+  <div class="card mocks" id="mocks"></div>
+
+  <!-- ============ queues ============ -->
+  <div class="sec-head">
+    <h3><span class="idx">04</span> Do these next</h3>
+    <span class="hint">Ranked by cost of leaving it alone</span>
+  </div>
+  <div class="grid-3" id="queues"></div>
+
+  <!-- ============ balance ============ -->
+  <div class="sec-head hidden" id="balHead">
+    <h3><span class="idx">05</span> Subject balance</h3>
+    <span class="hint">Where the remaining debt is concentrated</span>
+  </div>
+  <div class="card hidden" id="balanceCard">
+    <div class="balance" id="balance"></div>
+  </div>
+
+  <!-- ============ matrix ============ -->
+  <div class="sec-head">
+    <h3><span class="idx">06</span> Topic sheet</h3>
+    <span class="hint">Unlock editing to change any mark</span>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr id="mhead"></tr></thead>
+      <tbody id="mbody"></tbody>
+    </table>
+  </div>
+  <div class="legend" id="legend" aria-label="Filter by status"></div>
+
+  <p class="note">
+    Click a dot to advance it, shift-click to step back, or right-click it (press and hold on a
+    phone) to pick a mark directly. Editing must be unlocked first
+    (<kbd>L</kbd>, default PIN <code>1234</code>). HY marks a high-yield topic, LY a lower-yield one.
+    Filters live in the address bar, so a bookmark
+    remembers exactly this view. Changes save to the shared board for everyone, and to this browser so it keeps working offline. Still worth taking
+    <button class="more" id="noteBackup" type="button" style="margin:0;display:inline">a backup</button>
+    now and then.
+  </p>
+
+  <footer class="colophon">
+    <span class="livechip" id="netState" title="Sync status"><span class="dot busy"></span><span>Connecting…</span></span>
+    <span>Gate Runner 2027 · <span id="boardName"></span> · works offline</span>
+    <span><kbd>/</kbd> find · <kbd>L</kbd> lock · <kbd>?</kbd> shortcuts</span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/merge.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/views.js"></script>
+<script src="js/modals.js"></script>
+<script src="js/app.js"></script>
+<script>document.getElementById('noteBackup').onclick = () => OS.Modals.openBackup();</script>
+</body>
+</html>
