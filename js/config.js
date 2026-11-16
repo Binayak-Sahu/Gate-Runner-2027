@@ -2,9 +2,11 @@
    config.js — every tunable constant lives here.
    Loaded first. Attaches to window.OS.
 
-   Gate Runner 2027: one board per student. Which board this page shows
-   comes from the address (/rana, or ?board=rana), then the last board
-   this device opened, then the first one listed in BOARDS.
+   Gate Runner 2027 is one page with three kinds of view: the dashboard
+   (the home page), the formula sheet, and one board per runner. The
+   address says which: /, /dashboard, /formulas, /rana … or the long
+   forms ?view=dashboard, ?view=formulas, ?board=rana for plain file
+   servers. Switching views happens in place, without a page load.
    ============================================================ */
 window.OS = window.OS || {};
 
@@ -28,57 +30,77 @@ OS.BOARDS = [
    the three shared ones. */
 OS.SHARED_THEMES = ['day', 'dusk', 'sun'];
 
-OS.BOARD = (function () {
-  const keys = OS.BOARDS.map(b => b.key);
-  let want = null;
-  try { want = new URLSearchParams(location.search).get('board'); } catch (e) {}
-  /* Pretty addresses: /rana, /rana.html, /saswata/ … */
-  if (!keys.includes(want)) {
-    const seg = (location.pathname.split('/').filter(Boolean).pop() || '').replace(/\.html$/, '').toLowerCase();
-    if (keys.includes(seg)) want = seg;
-  }
-  if (!keys.includes(want)) {
-    try { want = localStorage.getItem('gate-runner/board'); } catch (e) {}
-  }
-  if (!keys.includes(want)) want = keys[0];
-  try { localStorage.setItem('gate-runner/board', want); } catch (e) {}
-  return OS.BOARDS.find(b => b.key === want);
-}());
+OS.boardByKey = key => OS.BOARDS.find(b => b.key === key) || null;
 
-/* Link to a runner's board or the dashboard. On Netlify the short
-   addresses (/rana, /dashboard) work; opened from a plain file server
-   they would not, so fall back to the long form there. */
-OS.pretty = /netlify\.app$/.test(location.hostname) || (location.protocol.startsWith('http') && !/^(localhost|127\.|\[::1\])/.test(location.hostname) && location.port === '');
-OS.pageHref = function (key) {
-  if (key === 'dashboard') return OS.pretty ? '/dashboard' : 'dashboard.html';
-  return OS.pretty ? '/' + encodeURIComponent(key) : 'index.html?board=' + encodeURIComponent(key);
+/* Which view an address asks for: { view: 'dashboard' | 'formulas' | 'board', key }. */
+OS.readRoute = function (loc) {
+  const l = loc || location;
+  const keys = OS.BOARDS.map(b => b.key);
+  let q = null, v = null;
+  try { const p = new URLSearchParams(l.search); q = p.get('board'); v = p.get('view'); } catch (e) {}
+  if (keys.includes(q)) return { view: 'board', key: q };
+  const seg = (l.pathname.split('/').filter(Boolean).pop() || '').replace(/\.html$/, '').toLowerCase();
+  if (keys.includes(seg)) return { view: 'board', key: seg };
+  if (v === 'formulas' || seg === 'formulas') return { view: 'formulas' };
+  return { view: 'dashboard' };       // the home page
 };
 
+/* The runner whose board is (or was last) open. Views that are not a
+   board leave it as it was, so the board's store stays warm. */
+OS.ROUTE = OS.readRoute();
+OS.BOARD = OS.ROUTE.view === 'board' ? OS.boardByKey(OS.ROUTE.key) : OS.BOARDS[0];
+
+/* Addresses. On Netlify the short forms (/rana, /formulas) work; opened
+   from a plain file server they would not, so use the long forms there. */
+OS.pretty = /netlify\.app$/.test(location.hostname) || (location.protocol.startsWith('http') && !/^(localhost|127\.|\[::1\])/.test(location.hostname) && location.port === '');
+OS.pageHref = function (key) {
+  const base = location.pathname.replace(/[^/]*$/, '');
+  if (key === 'dashboard') return OS.pretty ? '/' : base + 'index.html';
+  if (key === 'formulas') return OS.pretty ? '/formulas' : base + 'index.html?view=formulas';
+  return OS.pretty ? '/' + encodeURIComponent(key) : base + 'index.html?board=' + encodeURIComponent(key);
+};
+
+/* Storage and server addresses follow whichever board is open. */
+OS.storeKey = () => 'gate-runner/v2/' + OS.BOARD.key;
+OS.apiFor = key => '/.netlify/functions/state?board=' + encodeURIComponent(key);
+
+/* The mentor: what the activity feed calls whoever unlocks with COACH_PIN. */
+OS.COACH_NAME = 'Bink';
+
 OS.CONFIG = {
-  STORE_KEY: 'gate-runner/v1/' + OS.BOARD.key,
-  SCHEMA: 5,
+  get STORE_KEY() { return OS.storeKey(); },
+  SCHEMA: 6,
   APP_NAME: 'Gate Runner 2027',
 
   /* Shared server copy, one per board. Relative, so it works on any
      Netlify site without configuration. */
-  API: '/.netlify/functions/state?board=' + encodeURIComponent(OS.BOARD.key),
+  get API() { return OS.apiFor(OS.BOARD.key); },
   SYNC_SECONDS: 25,
 
-  /* Passes over each topic, in display order. A "book" here is a pass,
-     not a printed book: first read the theory, then every PYQ on the
-     topic, then put its formulas on the sheet, then revise.
-     `on` is only the default; Settings → Books in play is the live answer. */
+  /* The five columns, in the order the work is done. A "book" here is
+     a pass over the topic, not a printed book.
+       gate: 'cards'  — Formula can only be ticked by clearing the topic's
+                        flash cards (when it has any).
+       gate: 'quiz'   — Revision can only be ticked by passing a timed
+                        quiz of real GATE questions on the topic.
+     The coach's PIN can set either by hand. `on` is only the default;
+     Settings → Columns in play is the live answer. */
   BOOKS: [
-    { key: 'Theory',   note: 'Gorai / notes',       mult: 1.0, on: true },
-    { key: 'PYQs',     note: 'every year, timed',   mult: 0.8, on: true },
-    { key: 'Formulas', note: 'on the sheet',        mult: 0.3, on: true },
-    { key: 'Revision', note: 'second pass',         mult: 0.5, on: true }
+    { key: 'Lecture',  note: 'video or class',      mult: 1.0, on: true },
+    { key: 'Gorai',    note: 'A. K. Gorai / notes',  mult: 1.0, on: true },
+    { key: 'PYQ',      note: 'every year, timed',   mult: 1.0, on: true },
+    { key: 'Formula',  note: 'clear the flash cards', mult: 0.3, on: true, gate: 'cards' },
+    { key: 'Revision', note: 'pass the timed quiz', mult: 0.4, on: true, gate: 'quiz' }
   ],
+
+  /* The revision quiz: how many questions, how many must be right, the
+     time allowed per question by marks, and the wait before a retry. */
+  QUIZ: { size: 3, pass: 2, minutes: { 1: 2, 2: 3.5 }, cooldownMin: 10 },
 
   /* Coverage columns — not passes, just "has someone taught this yet".
      The stored keys stay School/Coaching so the merge rules and old
      backups keep working; these are the names people see. */
-  COVERAGE: ['School', 'Coaching'],
+  COVERAGE: [],       // the old Lecture/Mentor dots; Lecture is a full column now
   COVERAGE_LABEL: { School: 'Lecture', Coaching: 'Mentor' },
   COVERAGE_NOTE: { School: 'video or class?', Coaching: 'covered by mentor?' },
 
@@ -109,12 +131,12 @@ OS.CONFIG = {
      fits about 80 days at 5 pomodoros a day with room left for mocks.
      Judgement calls — override any cell from the Estimates view. */
   POMO_PLAN: {
-    'Maths & GA':         { Theory: 2,   PYQs: 1.5, Formulas: 0.5, Revision: 1 },
-    'Dev & Survey':       { Theory: 1.5, PYQs: 1.5, Formulas: 0.5, Revision: 0.7 },
-    'Eng Mechanics':      { Theory: 1.5, PYQs: 1.5, Formulas: 0.5, Revision: 0.7 },
-    'Methods & Machines': { Theory: 1.5, PYQs: 1.5, Formulas: 0.5, Revision: 0.7 },
-    'Vent & Safety':      { Theory: 1.5, PYQs: 1.2, Formulas: 0.5, Revision: 0.7 },
-    'Planning & Systems': { Theory: 1.5, PYQs: 1.5, Formulas: 0.5, Revision: 0.7 }
+    'Maths & GA':         { Lecture: 1, Gorai: 1.5, PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Dev & Survey':       { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Eng Mechanics':      { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Methods & Machines': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Vent & Safety':      { Lecture: 1, Gorai: 1,   PYQ: 1.2, Formula: 0.5, Revision: 0.5 },
+    'Planning & Systems': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 }
   },
 
   /* How fast this student moves through each subject: below 1 is a
@@ -130,7 +152,7 @@ OS.CONFIG = {
 
   DEFAULT_MINUTES: 50,   // one unit of effort
   DEFAULT_BREAK: 10,
-  DEFAULT_CAPACITY: 4,   // 4 hours a day = 4 focus blocks with breaks
+  DEFAULT_CAPACITY: 4,   // pomodoro-equivalents of finished work a day (4 h of study)
   DEFAULT_TARGET_SCORE: 50,
   DEFAULT_EXAM: { label: 'GATE 2027 — Mining (MN)', date: '2027-02-06' },
   /* When the race started. The dashboard's pace ghost assumes even

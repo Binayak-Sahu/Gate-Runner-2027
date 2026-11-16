@@ -36,22 +36,21 @@
 [[headers]]
   for = "/styles/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800"
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/pyq/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
 
 [[headers]]
   for = "/js/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
-# The dashboard has its own page. Each runner's board (/rana,
-# /saswata, /count) is index.html; config.js reads the name from the path.
-[[redirects]]
-  from = "/dashboard"
-  to = "/dashboard.html"
-  status = 200
-
-# Single page, no router — send stray paths home. Functions are
-# matched before redirects, so the API is unaffected.
+# One page for every view: /, /dashboard, /formulas, /rana, /saswata,
+# /count all load index.html and router.js shows the right one.
+# Functions are matched before redirects, so the API is unaffected.
 [[redirects]]
   from = "/*"
   to = "/index.html"

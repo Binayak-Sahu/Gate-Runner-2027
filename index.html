@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/layout.css">
 <link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/dashboard.css">
+<link rel="stylesheet" href="styles/gates.css">
 <!-- each runner's own look; scoped by data-theme, so loading all three is harmless -->
 <link rel="stylesheet" href="styles/themes/herbal.css">
 <link rel="stylesheet" href="styles/themes/labour.css">
@@ -63,23 +65,25 @@
         <blockquote id="motto">If you want to shine like a sun,<br><span class="u">first burn like a sun</span>.</blockquote>
         <figcaption id="mottoBy">A. P. J. Abdul Kalam</figcaption>
       </figure>
-      <p class="lede">Every GATE MN topic in every pass — theory, PYQs, formula sheet, revision — priced in
-        50-minute sittings. The countdown does the arithmetic you keep avoiding: how much you owe per day
-        to finish before the paper, and how far your mocks are from the target.</p>
+      <p class="lede" id="lede"></p>
     </div>
     <div class="mast-actions">
-      <button class="lockchip" id="lockBtn" type="button" aria-pressed="false">
+      <button class="lockchip board-only" id="lockBtn" type="button" aria-pressed="false">
         <span class="key">◇</span><span>Read only</span>
       </button>
       <button class="iconbtn" id="themeBtn" type="button" title="Next theme (T)" aria-label="Next theme">◐</button>
-      <button class="iconbtn" id="settingsBtn" type="button" title="Settings (S)" aria-label="Settings">⚙</button>
-      <button class="iconbtn" id="backupBtn" type="button" title="Backup and restore (B)" aria-label="Backup and restore">⇅</button>
+      <button class="iconbtn board-only" id="settingsBtn" type="button" title="Settings (S)" aria-label="Settings">⚙</button>
+      <button class="iconbtn board-only" id="backupBtn" type="button" title="Backup and restore (B)" aria-label="Backup and restore">⇅</button>
+      <button class="iconbtn dash-only" id="refreshBtn" type="button" title="Refresh now (R)" aria-label="Refresh now">↻</button>
       <button class="iconbtn" id="printBtn" type="button" title="Print" aria-label="Print">⎙</button>
       <button class="iconbtn" id="helpBtn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
     </div>
   </header>
 
   <p class="printline" id="printline"></p>
+
+  <!-- ================= a runner's board ================= -->
+  <main class="view" id="viewBoard" hidden>
 
   <!-- ============ countdown plate ============ -->
   <section class="countdown rise rise-2" id="countdown" aria-label="Exam countdown and workload"></section>
@@ -134,13 +138,12 @@
 
   <!-- ============ effort ============ -->
   <div class="sec-head">
-    <h3><span class="idx">02</span> Effort</h3>
-    <span class="hint">One pomodoro = one unit of study debt repaid</span>
+    <h3><span class="idx">02</span> Finished work</h3>
+    <span class="hint">Every mark that moves forward counts: the work it closed, in 50-minute units</span>
   </div>
   <div class="split">
-    <div class="card timer" id="timerCard">
-      <h4>Focus timer</h4>
-      <div id="timerBody"></div>
+    <div class="card" id="effortCard">
+      <h4>Last 14 days</h4>
       <div class="pace" id="paceChart"></div>
     </div>
     <div class="card activity">
@@ -187,13 +190,95 @@
 
   <p class="note">
     Click a dot to advance it, shift-click to step back, or right-click it (press and hold on a
-    phone) to pick a mark directly. Editing must be unlocked first
-    (<kbd>L</kbd>, default PIN <code>1234</code>). HY marks a high-yield topic, LY a lower-yield one.
+    phone) to pick a mark directly. Formula opens the topic's flash cards and Revision its timed
+    quiz; those two tick themselves when you clear them. Editing must be unlocked first
+    (<kbd>L</kbd>). HY marks a high-yield topic, LY a lower-yield one.
     Filters live in the address bar, so a bookmark
     remembers exactly this view. Changes save to the shared board for everyone, and to this browser so it keeps working offline. Still worth taking
     <button class="more" id="noteBackup" type="button" style="margin:0;display:inline">a backup</button>
     now and then.
   </p>
+
+  </main>
+
+  <!-- ================= the dashboard (home) ================= -->
+  <main class="view" id="viewDash" hidden>
+    <section class="countdown" id="dPlate" aria-label="Squad summary"></section>
+
+    <div class="sec-head">
+      <h3><span class="idx">01</span> The race</h3>
+      <span class="hint">Syllabus closed out. The ghost marks where each runner should be today to finish on time.</span>
+    </div>
+    <div class="card track" id="dTrack"></div>
+
+    <div class="sec-head">
+      <h3><span class="idx">02</span> Coach's notes</h3>
+      <span class="hint">What needs a nudge this week</span>
+    </div>
+    <div class="card" id="dNotes"></div>
+
+    <div class="sec-head">
+      <h3><span class="idx">03</span> Leaderboard</h3>
+      <span class="grp" id="dSortPills"><span class="cap">Rank by</span>
+        <button class="pill" data-dsort="syllabus" type="button">Completion</button>
+        <button class="pill" data-dsort="gates" type="button">Cards &amp; quizzes</button>
+        <button class="pill" data-dsort="mocks" type="button">Mocks</button>
+        <button class="pill" data-dsort="week" type="button">This week</button>
+        <button class="pill" data-dsort="streak" type="button">Streak</button>
+      </span>
+    </div>
+    <div class="tablewrap">
+      <table class="squadtable">
+        <thead><tr>
+          <th class="nm">Runner</th>
+          <th>Completion<span class="sub">done · left</span></th>
+          <th>Pace<span class="sub">quota vs ceiling</span></th>
+          <th>Today</th>
+          <th>Last 14 days<span class="sub">finished work</span></th>
+          <th>Streak</th>
+          <th>Cards · quizzes<span class="sub">topics cleared</span></th>
+          <th>Mocks<span class="sub">last-3 avg · latest</span></th>
+          <th>Doubts</th>
+          <th>Seen</th>
+        </tr></thead>
+        <tbody id="dBoard"></tbody>
+      </table>
+    </div>
+
+    <div class="sec-head">
+      <h3><span class="idx">04</span> Subject by subject</h3>
+      <span class="hint">Who leads each section of the paper</span>
+    </div>
+    <div class="grid-3" id="dSubjects"></div>
+
+    <div class="sec-head">
+      <h3><span class="idx">05</span> This week's sprint</h3>
+      <span class="hint">Finished work per day, last 7 days</span>
+    </div>
+    <div class="card" id="dSprint"></div>
+
+    <div class="sec-head">
+      <h3><span class="idx">06</span> Mock scores</h3>
+      <span class="hint">Every logged mock, against the target</span>
+    </div>
+    <div class="card" id="dMocks"></div>
+
+    <div class="sec-head">
+      <h3><span class="idx">07</span> Open doubts</h3>
+      <span class="hint">Shared doubts first: teach those in the weekly session</span>
+    </div>
+    <div class="card" id="dDoubts"></div>
+  </main>
+
+  <!-- ================= the formula sheet ================= -->
+  <main class="view" id="viewSheet" hidden>
+    <div class="sheetbar">
+      <span class="searchbox"><input id="fq" type="search" placeholder="Find a formula…" aria-label="Find a formula"></span>
+      <span class="grp" id="fSubjects"></span>
+      <span class="count" id="fCount"></span>
+    </div>
+    <div id="sheetBody"></div>
+  </main>
 
   <footer class="colophon">
     <span class="livechip" id="netState" title="Sync status"><span class="dot busy"></span><span>Connecting…</span></span>
@@ -206,16 +291,20 @@
 
 <script src="js/config.js"></script>
 <script src="js/seed.js"></script>
+<script src="js/data/formulas.js"></script>
+<script src="js/data/pyq.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/merge.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/engine.js"></script>
-<script src="js/timer.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/views.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/gates.js"></script>
 <script src="js/modals.js"></script>
+<script src="js/router.js"></script>
 <script src="js/app.js"></script>
-<script>document.getElementById('noteBackup').onclick = () => OS.Modals.openBackup();</script>
 </body>
 </html>

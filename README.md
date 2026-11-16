@@ -4,22 +4,36 @@ Study boards for three runners preparing for **GATE 2027 Mining Engineering (MN)
 dashboard that puts them side by side. Built on
 [Project Burning Sun](https://github.com/Binayak-Sahu/project-burning-sun).
 
-Each board tracks every syllabus topic through four passes, prices what is left in 50-minute
-pomodoros, logs mock-test scores against a target, and works out the daily quota that clears
-it all before the exam. Anyone with the link can read; writing needs a PIN.
+Each board tracks every syllabus topic through five columns (Lecture, Gorai, PYQ, Formula,
+Revision), prices what is left in 50-minute units, logs mock-test scores against a target, and
+works out the daily quota that clears it all before the exam. Anyone with the link can read;
+writing needs a PIN, and the PIN says who is writing.
+
+Two columns are earned, not ticked:
+
+- **Formula**: clear the topic's flash cards. The card asks, you think, tap to flip, then mark
+  *Got it* or *Again*. "Again" cards come back until every card is cleared.
+- **Revision**: pass a timed quiz of real GATE MN questions (2022–2026) on the topic, checked
+  against the official answer keys. 3 questions, 2 to pass, 2 min per 1-mark and 3.5 min per
+  2-mark question. A miss waits 10 minutes. There is also an untimed practice mode.
+
+The coach PIN can still set either column by hand.
 
 ---
 
 ## The pages
 
+Everything is one page; switching views crossfades in place. The site opens on the dashboard.
+
 | Page | Address on Netlify | Look |
 |---|---|---|
+| The dashboard | `/` | Neutral (day, dusk or burning sun) |
+| Formula sheet | `/formulas` | Neutral — every flash card as one searchable, printable sheet |
 | Rana's board | `/rana` | **Herbal** — night greenhouse, lime growth, a swaying seven-leaf frond |
 | Saswata's board | `/saswata` | **Site office** — concrete grey, hazard tape, stencil headings, a hard hat |
 | Count's board | `/count` | **Night city** — neon cyan and magenta, scanlines, a synthwave horizon |
-| The dashboard | `/dashboard` | Neutral (day, dusk or burning sun) |
 
-The long forms (`index.html?board=rana`, `dashboard.html`) work everywhere, including a plain
+The long forms (`index.html?board=rana`, `index.html?view=formulas`) work everywhere, including a plain
 local file server. Each board still has the shared Daylight, Dusk and Burning Sun themes on
 **T** or in Settings; the choice syncs.
 
@@ -31,9 +45,9 @@ local file server. Each board still has the shared Daylight, Dusk and Burning Su
 2. **Coach's notes**: plain-language nudges, such as who hasn't logged anything in two days, who
    is behind the quota or the ghost, whose mocks are below target, streaks, and high-yield
    topics none of them has started yet.
-3. **Leaderboard**, ranked by completion, mocks, this week or streak.
+3. **Leaderboard**, ranked by completion, cards and quizzes cleared, mocks, this week or streak.
 4. **Subject by subject**: a small race per section, with who leads.
-5. **This week's sprint**: pomodoros per day per runner.
+5. **This week's sprint**: finished work per day per runner.
 6. **Mock scores**: everyone's mocks on one chart against the target.
 7. **Open doubts**: doubts shared by two or more runners first. That's the agenda for the weekly session.
 
@@ -119,8 +133,7 @@ python3 -m http.server 8080    # front end only; use index.html?board=rana
 ## Files
 
 ```
-index.html                   a runner's board (the same page for all three)
-dashboard.html               the race dashboard
+index.html                   the whole app: dashboard, formula sheet and the three boards
 netlify/functions/state.mjs  shared storage: read, merge, write, one blob per board
 
 js/config.js                 runners, themes, passes, tiers, estimate model. Start here.
@@ -129,16 +142,22 @@ js/store.js                  local storage, undo, mocks, import/export
 js/merge.js                  conflict rules, shared with the function
 js/sync.js                   pull/push to the server
 js/engine.js                 debt, quota, pace, priority, mock stats
-js/timer.js                  the 50-minute focus timer
 js/charts.js                 the mock-score chart
 js/views.js                  renders a board
 js/modals.js                 settings, PIN pad, backup, add topic
 js/app.js                    boot, themes, keyboard
 js/dashboard.js              renders the dashboard
+js/sheet.js                  renders the formula sheet
+js/gates.js                  flash cards and the timed revision quiz
+js/router.js                 switches views in place, with a crossfade
+js/data/formulas.js          the formula booklet as flash cards (244 cards, 71 topics)
+js/data/pyq.js               282 GATE MN questions 2022–2026, tagged to topics, with keys
+assets/pyq/                  the question images, cropped from the official papers
 
 styles/tokens.css            shared palette and the three shared themes
 styles/base.css, layout.css, components.css
 styles/dashboard.css         the dashboard only
+styles/gates.css             flash cards, quiz, formula sheet, grouping, crossfade
 styles/themes/herbal.css     Rana
 styles/themes/labour.css     Saswata
 styles/themes/cyber.css      Count
@@ -148,8 +167,9 @@ assets/leaf.svg, leaf-faint.svg, hardhat.svg   theme artwork
 ## How the effort maths works
 
 One pass of one topic is estimated as `POMO_PLAN[subject][pass] × weight × STRENGTH[subject]`,
-rounded to half a pomodoro. Not started counts 100% of that, in progress 50%, doubts 30%,
-completed 0%. The sum is the **study debt**. Divided by days to the exam, it gives the **daily
+rounded to half a unit. Not started counts 100% of that, in progress 50%, doubts 30%,
+completed 0%. The sum is the **study debt**. Effort is counted from finished work: moving a
+topic's column forward credits today with the debt it repaid. Divided by days to the exam, it gives the **daily
 quota**. Against the daily ceiling, the plate says *on track*, *tight* or *behind*.
 
 Set a subject's `STRENGTH` above 1 for a runner's weak area.

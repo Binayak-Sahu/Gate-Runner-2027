@@ -1,5 +1,5 @@
 /* ============================================================
-   dashboard.js — the race, on one read-only page.
+   dashboard.js — the home view: the race, read only.
 
    Reads every runner's board from the server (and this browser's own
    copy, merged in, so unsynced work on this device still shows). It
@@ -12,31 +12,8 @@
 
   const DAY = 86400000;
   const todayKey = () => new Date().toLocaleDateString('en-CA');
-  const api = key => '/.netlify/functions/state?board=' + encodeURIComponent(key);
+  const api = key => OS.apiFor(key);
   const colorOf = b => b.color || 'var(--ink)';
-
-  /* ---------- theme: the dashboard keeps its own, on this device ---------- */
-  const THEMES = ['day', 'dusk', 'sun'];
-  const GLYPH = { day: '☀', dusk: '☾', sun: '✷' };
-  const COLOR = { day: '#FAF9F4', dusk: '#0E1720', sun: '#17090A' };
-  const THEME_KEY = 'gate-runner/dashboard-theme';
-  const prefersDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
-  function theme() {
-    let t = null;
-    try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
-    return THEMES.includes(t) ? t : (prefersDark.matches ? 'dusk' : 'day');
-  }
-  function applyTheme() {
-    const t = theme();
-    document.documentElement.setAttribute('data-theme', t);
-    const m = qs('meta[name="theme-color"]'); if (m) m.setAttribute('content', COLOR[t]);
-    $('themeBtn').textContent = GLYPH[t];
-  }
-  function nextTheme() {
-    const t = THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length];
-    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
-    applyTheme();
-  }
 
   /* ---------- loading ---------- */
   let rows = [];
@@ -54,12 +31,15 @@
   }
   function localBoard(key) {
     try {
-      const raw = localStorage.getItem('gate-runner/v1/' + key);
+      const raw = localStorage.getItem('gate-runner/v2/' + key);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
 
+  let active = false, loading = false;
   async function load() {
+    if (!active || loading) return;
+    loading = true;
     paintNet('busy', 'Loading…');
     const results = await Promise.all(OS.BOARDS.map(async b => {
       const remote = await fetchBoard(b.key);
@@ -70,6 +50,8 @@
       else doc = local;
       return { board: b, doc, remote: remote.ok };
     }));
+    loading = false;
+    if (!active) return;
     const anyRemote = results.some(r => r.remote);
     rows = results.map(r => summarise(r.board, r.doc));
     render();
@@ -79,6 +61,7 @@
   }
 
   function paintNet(cls, text) {
+    if (!active) return;
     $('netState').innerHTML = `<span class="dot ${cls}"></span><span>${esc(text)}</span>`;
   }
 
@@ -94,7 +77,7 @@
   /* ---------- one board, boiled down ---------- */
   function summarise(board, doc) {
     if (!doc || !Array.isArray(doc.chapters)) {
-      return { board, empty: true, mocks: { n: 0, list: [] }, doubts: [], perSub: {}, hist: [], week: 0, streak: 0, last: 0 };
+      return { board, empty: true, mocks: { n: 0, list: [] }, doubts: [], perSub: {}, hist: [], week: 0, streak: 0, last: 0, gates: { cards: 0, quiz: 0 }, flags: [] };
     }
     const settings = Object.assign({ books: {}, targets: [], capacity: C.DEFAULT_CAPACITY, minutes: C.DEFAULT_MINUTES }, doc.settings || {});
     doc.log = doc.log || {};
@@ -125,6 +108,14 @@
       perSub[sub] = { pct: ts.pctDone, remaining: ts.remaining, cells: ts.cells };
     });
 
+    /* Earned columns: topics whose flash cards / quiz have been cleared. */
+    const gates = { cards: 0, cardsOf: 0, quiz: 0, quizOf: 0 };
+    chapters.forEach(ch => {
+      if (OS.Gates.cardsFor(ch).length) { gates.cardsOf++; if (ch.books.Formula && ch.books.Formula.s === 'Completed') gates.cards++; }
+      if ((OS.PYQ || []).some(q => q.topic === ch.name)) { gates.quizOf++; if (ch.books.Revision && ch.books.Revision.s === 'Completed') gates.quiz++; }
+    });
+    const flags = (doc.sessions || []).filter(x => x.kind === 'flag' && !x.x);
+
     const doubts = [];
     const untouchedHY = [];
     chapters.forEach(ch => {
@@ -142,7 +133,7 @@
     (doc.sessions || []).forEach(s => { const w = s.ms || Date.parse(s.at); if (w > last) last = w; });
     (doc.mocks || []).forEach(m => { if (m.t > last) last = m.t; });
 
-    return { board, t, p, hist, week, streak, mocks, target, perSub, doubts, untouchedHY, last, settings, ghost };
+    return { board, t, p, hist, week, streak, mocks, target, perSub, doubts, untouchedHY, last, settings, ghost, gates, flags };
   }
 
   /* ---------- render ---------- */
@@ -155,7 +146,7 @@
     renderSprint();
     renderMockCard();
     renderDoubts();
-    qsa('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === sortBy));
+    qsa('[data-dsort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dsort === sortBy));
   }
 
   const live = () => rows.filter(r => !r.empty);
@@ -179,7 +170,7 @@
     const gauges = [
       { lbl: 'Leading', fig: leader ? esc(leader.board.name) : '—', sub: leader ? leader.t.pctDone + '% of the syllabus' : 'nobody has started' },
       { lbl: 'Squad average', fig: avgDone + '%', sub: 'closed out' },
-      { lbl: 'This week', fig: weekAll, sub: Math.round(weekAll * minutes / 60) + 'h of focus · ' + todayAll + ' today' },
+      { lbl: 'This week', fig: weekAll, sub: 'units finished · ' + todayAll + ' today' },
       { lbl: 'Mocks · doubts', fig: mocksAll + ' · ' + doubtsAll, sub: 'mocks taken · doubts open' }
     ];
     const verdict = !L.length
@@ -188,7 +179,7 @@
         ? ['behind', `<b>${behind.map(esc).join(', ')}</b> ${behind.length === 1 ? 'is' : 'are'} behind the daily quota. Check in this week.`]
         : ['ahead', 'Everyone is inside their daily quota. Keep the mocks coming.'];
 
-    $('squadPlate').innerHTML = `
+    $('dPlate').innerHTML = `
       <div class="cd-left">
         <div class="cd-target"><span class="dot ${days !== null && days <= 45 ? 'bad' : ''}"></span><span>${esc(exam.label)}</span></div>
         <div class="cd-days ${days !== null && days <= 45 ? 'urgent' : ''}">${days === null ? '—' : Math.max(0, days)}</div>
@@ -228,13 +219,13 @@
           <span class="lane-diff ${diff === null ? '' : diff >= 0 ? 'good' : 'bad'}">${diff === null ? '' : (diff >= 0 ? '+' : '') + diff + ' vs pace'}</span>
         </div>
         <div class="lane-run" role="img" aria-label="${esc(b.name)}: ${pct}% done${ghost === null ? '' : ', pace says ' + ghost + '%'}">
-          ${ghost === null ? '' : `<span class="ghost" style="left:${ghost}%" title="On pace today: ${ghost}%"></span>`}
+          ${ghost === null ? '' : `<span class="paceghost" style="left:${ghost}%" title="On pace today: ${ghost}%"></span>`}
           <span class="trail" style="width:${pct}%"></span>
           <span class="runner" style="left:${pct}%"><span class="dotp"></span></span>
         </div>
       </div>`;
     }).join('');
-    $('track').innerHTML = `
+    $('dTrack').innerHTML = `
       <div class="track-scale"><span>Start</span><span>25%</span><span>50%</span><span>75%</span><span>Finish</span></div>
       <div class="lanes">${lanes}</div>
       <p class="track-key"><span class="ghost-key"></span> where an even pace from ${esc(E.fmtDate(C.PLAN_START))} puts you today</p>`;
@@ -246,16 +237,18 @@
     const notes = [];
     const now = Date.now();
     rows.filter(r => r.empty).forEach(r =>
-      notes.push(['bad', `<b>${esc(r.board.name)}</b> hasn't opened their board yet. Send them the link: <code>${esc(OS.pageHref(r.board.key))}</code>.`]));
+      notes.push(['bad', `<b>${esc(r.board.name)}</b> hasn't opened their board yet. Send them the link: <code>${esc(new URL(OS.pageHref(r.board.key), location.href).href)}</code>.`]));
     L.forEach(r => {
       const n = esc(r.board.name);
-      if (!r.last || now - r.last > 2 * DAY) notes.push(['bad', `<b>${n}</b> hasn't logged anything ${r.last ? 'since ' + esc(ago(r.last)) : 'yet'}.`]);
+      if (!r.last || now - r.last > 2 * DAY) notes.push(['bad', `<b>${n}</b> hasn't marked anything ${r.last ? 'since ' + esc(ago(r.last)) : 'yet'}.`]);
       if (r.p.verdict === 'behind') notes.push(['bad', `<b>${n}</b> needs ${r.p.required} pomodoros a day against a ceiling of ${r.p.capacity}. Raise the ceiling or park the lower-yield topics.`]);
       else if (r.ghost !== null && r.t.pctDone < r.ghost - 5) notes.push(['warn', `<b>${n}</b> is ${Math.round((r.ghost - r.t.pctDone) * 10) / 10} points behind an even pace.`]);
       if (r.mocks.n && r.mocks.gap > 0) notes.push(['warn', `<b>${n}</b>'s last three mocks average ${r.mocks.avg3}, ${r.mocks.gap} below the target of ${r.target}.`]);
       if (!r.mocks.n) notes.push(['', `<b>${n}</b> hasn't logged a mock yet. One timed PYQ paper a week is a good start.`]);
       if (r.streak >= 5) notes.push(['good', `<b>${n}</b> is on a ${r.streak}-day streak.`]);
     });
+    L.forEach(r => r.flags.slice(-3).forEach(f =>
+      notes.push(['warn', `<b>${esc(r.board.name)}</b> flagged the answer key of <b>GATE ${esc(String(f.qid).replace('-', ' Q.'))}</b> — worth a check.`])));
     /* High-yield topics none of the runners has touched. */
     if (L.length) {
       const counts = new Map();
@@ -268,7 +261,7 @@
         notes.push(['', `<b>${nobody.length}</b> high-yield ${nobody.length === 1 ? 'topic' : 'topics'} nobody has started yet, including ${nobody.slice(0, 3).map(c => '<i>' + esc(c.name) + '</i>').join(', ')}. A mentor session on one of these helps all ${L.length} at once.`]);
       }
     }
-    $('notes').innerHTML = notes.length
+    $('dNotes').innerHTML = notes.length
       ? `<ul class="notes">${notes.map(([tone, html]) => `<li class="${tone}"><span class="nd"></span><span>${html}</span></li>`).join('')}</ul>`
       : '<p class="squadnote">Nothing needs a nudge right now.</p>';
   }
@@ -277,7 +270,8 @@
     mocks: (a, b) => (b.mocks.n ? b.mocks.avg3 : -1) - (a.mocks.n ? a.mocks.avg3 : -1) || b.t.pctDone - a.t.pctDone,
     syllabus: (a, b) => b.t.pctDone - a.t.pctDone || b.week - a.week,
     week: (a, b) => b.week - a.week || b.streak - a.streak,
-    streak: (a, b) => b.streak - a.streak || b.week - a.week
+    streak: (a, b) => b.streak - a.streak || b.week - a.week,
+    gates: (a, b) => (b.gates.cards + b.gates.quiz) - (a.gates.cards + a.gates.quiz) || b.t.pctDone - a.t.pctDone
   };
 
   function spark(hist, quota, color) {
@@ -290,7 +284,7 @@
     const L = live().sort(sorters[sortBy] || sorters.syllabus);
     const empty = rows.filter(r => r.empty);
 
-    $('board').innerHTML = L.map((r, i) => {
+    $('dBoard').innerHTML = L.map((r, i) => {
       const p = r.p;
       const vcls = p.verdict === 'behind' ? 'bad' : p.verdict === 'tight' ? 'warn' : 'good';
       const quota = p.required === null ? '—' : p.required;
@@ -301,25 +295,26 @@
         : '<span class="sub">none yet</span>';
       return `<tr>
         <td class="nm"><span class="rank">${String(i + 1).padStart(2, '0')}</span><span class="swatch" style="background:${colorOf(r.board)}"></span><a href="${OS.pageHref(r.board.key)}">${esc(r.board.name)}</a></td>
-        <td><span class="fig">${r.t.pctDone}%</span><span class="sub">${Math.round(r.t.remaining)} pom left</span></td>
+        <td><span class="fig">${r.t.pctDone}%</span><span class="sub">${Math.round(r.t.remaining)} units left</span></td>
         <td><span class="fig ${vcls}">${quota}/${p.capacity}</span><span class="sub">${p.verdict === 'behind' ? 'behind' : p.verdict === 'tight' ? 'tight' : p.verdict === 'done' ? 'done' : 'on track'}</span></td>
         <td><span class="fig">${p.loggedToday}</span></td>
         <td>${spark(r.hist, p.required || p.capacity, colorOf(r.board))}<span class="sub">${r.week} this week · avg ${p.avg7}/day</span></td>
         <td><span class="fig">${r.streak}</span><span class="sub">${r.streak === 1 ? 'day' : 'days'}</span></td>
+        <td><span class="fig">${r.gates.cards} · ${r.gates.quiz}</span><span class="sub">of ${r.gates.cardsOf} · ${r.gates.quizOf}</span></td>
         <td>${mockCell}</td>
         <td><span class="fig ${r.doubts.length ? 'bad' : ''}">${r.doubts.length}</span></td>
         <td><span class="sub">${r.last ? esc(ago(r.last)) : 'never'}</span></td>
       </tr>`;
     }).join('') + empty.map(r => `<tr>
         <td class="nm"><span class="rank">··</span><span class="swatch" style="background:${colorOf(r.board)}"></span><a href="${OS.pageHref(r.board.key)}">${esc(r.board.name)}</a></td>
-        <td colspan="8" style="text-align:left"><span class="sub">No board yet. Open the link once to start it.</span></td>
+        <td colspan="9" style="text-align:left"><span class="sub">No board yet. Open the link once to start it.</span></td>
       </tr>`).join('');
   }
 
   /* One small race per section of the paper. */
   function renderSubjects() {
     const L = live();
-    $('subjects').innerHTML = C.SUBJECT_ORDER.map(sub => {
+    $('dSubjects').innerHTML = C.SUBJECT_ORDER.map(sub => {
       const list = L.map(r => ({ r, v: r.perSub[sub] || { pct: 0, remaining: 0 } }))
         .sort((a, b) => b.v.pct - a.v.pct);
       const lead = list[0] && list[0].v.pct > 0 && (!list[1] || list[0].v.pct > list[1].v.pct) ? list[0].r.board.name : null;
@@ -339,7 +334,7 @@
   /* Grouped bars: last 7 days, one bar per runner per day. */
   function renderSprint() {
     const L = live();
-    if (!L.length) { $('sprint').innerHTML = '<p class="squadnote">Nothing logged yet.</p>'; return; }
+    if (!L.length) { $('dSprint').innerHTML = '<p class="squadnote">Nothing logged yet.</p>'; return; }
     const days = L[0].hist.slice(-7);
     const small = window.innerWidth < 600;
     const W = small ? 360 : 1000, H = small ? 170 : 220, base = H - 30, top = 14, padL = 20;
@@ -357,7 +352,7 @@
       return `${group}<text class="ax" x="${(x0 + gw / 2).toFixed(1)}" y="${base + 14}" text-anchor="middle">${esc(d.date.toLocaleDateString(undefined, { weekday: 'short' }))}${d.isToday ? ' ·' : ''}</text>`;
     }).join('');
     const totals = L.slice().sort((a, b) => b.week - a.week);
-    $('sprint').innerHTML = `
+    $('dSprint').innerHTML = `
       <svg class="sprintchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pomodoros per day for each runner over the last 7 days">
         <line class="base" x1="${padL}" x2="${W}" y1="${base + .5}" y2="${base + .5}"></line>
         <text class="ax" x="${padL - 4}" y="${top + 4}" text-anchor="end">${max}</text>
@@ -372,7 +367,7 @@
     const targets = L.map(r => r.target);
     const target = targets.length ? Math.round(targets.reduce((a, b) => a + b, 0) / targets.length) : C.DEFAULT_TARGET_SCORE;
     if (!withMocks.length) {
-      $('mockCard').innerHTML = `<p class="squadnote">No mocks logged yet. Each runner logs their own from
+      $('dMocks').innerHTML = `<p class="squadnote">No mocks logged yet. Each runner logs their own from
         the Mock tests section of their board. A full PYQ paper, timed, counts.</p>`;
       return;
     }
@@ -381,7 +376,7 @@
       name: r.board.name, color: colorOf(r.board),
       points: r.mocks.list.map(m => ({ date: m.date, pct: Math.round(m.score / (m.of || 100) * 1000) / 10, label: m.label }))
     }));
-    $('mockCard').innerHTML = OS.mockChart(series, target, { width: small ? 340 : 1000, height: small ? 170 : 260, aria: 'Mock scores for every runner' }) +
+    $('dMocks').innerHTML = OS.mockChart(series, target, { width: small ? 340 : 1000, height: small ? 170 : 260, aria: 'Mock scores for every runner' }) +
       `<div class="legendrow">${series.map(sr => `<span><span class="sw" style="background:${sr.color}"></span>${esc(sr.name)}</span>`).join('')}
         <span><span class="sw" style="background:none;border-top:1px dashed var(--accent);height:0"></span>target ${target}</span></div>`;
   }
@@ -396,7 +391,7 @@
     }));
     const list = [...byTopic.values()].sort((a, b) =>
       b.who.size - a.who.size || (b.ch.cls === 1) - (a.ch.cls === 1) || b.at - a.at);
-    $('doubtCard').innerHTML = list.length
+    $('dDoubts').innerHTML = list.length
       ? `<ol class="doubtlist">${list.map(e => `<li>
           <span><b>${esc(e.ch.name)}</b> <span class="bk">${esc(e.ch.subject)} · ${esc([...e.passes].join(', '))}</span><br>
           <span class="who">${esc([...e.who].join(' · '))}</span></span>
@@ -405,22 +400,25 @@
   }
 
   /* ---------- wiring ---------- */
-  $('boardNav').innerHTML = `<a class="bn squad on" href="${OS.pageHref('dashboard')}" aria-current="page">Dashboard</a>` +
-    OS.BOARDS.map(b => `<a class="bn" href="${OS.pageHref(b.key)}"><span class="swatch" style="background:${colorOf(b)}"></span>${esc(b.name)}</a>`).join('');
-  qsa('[data-sort]').forEach(b => b.onclick = () => { sortBy = b.dataset.sort; render(); });
-  $('themeBtn').onclick = nextTheme;
-  $('refreshBtn').onclick = () => { load(); toast('Refreshed'); };
-  $('printBtn').onclick = () => window.print();
-  document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key.toLowerCase();
-    if (k === 't') nextTheme();
-    if (k === 'r') load();
-  });
-  if (prefersDark.addEventListener) prefersDark.addEventListener('change', applyTheme);
+  qsa('[data-dsort]').forEach(b => b.onclick = () => { sortBy = b.dataset.dsort; render(); });
 
-  applyTheme();
-  load();
-  setInterval(() => { if (!document.hidden) load(); }, (C.SYNC_SECONDS || 25) * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  let timer = null;
+  function onVisible() { if (!document.hidden) load(); }
+  OS.Dash = {
+    start() {
+      active = true;
+      load();
+      clearInterval(timer);
+      timer = setInterval(() => { if (!document.hidden) load(); }, (C.SYNC_SECONDS || 25) * 1000);
+      document.addEventListener('visibilitychange', onVisible);
+    },
+    stop() {
+      active = false;
+      clearInterval(timer); timer = null;
+      document.removeEventListener('visibilitychange', onVisible);
+    },
+    refresh() { load(); },
+    /* Re-measure charts that size themselves to the screen. */
+    render() { if (active && rows.length) render(); }
+  };
 })();

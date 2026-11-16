@@ -75,6 +75,9 @@ window.OS = window.OS || {};
     return out;
   }
 
+  /* A topic counts as taught once its Lecture column is done. */
+  function taught(ch) { return !!(ch.books.Lecture && ch.books.Lecture.s === 'Completed'); }
+
   /* How urgently does this cell want attention? Bigger is louder. */
   function priority(ch, bookKey) {
     const cell = ch.books[bookKey];
@@ -83,7 +86,7 @@ window.OS = window.OS || {};
     let score = 0;
     if (cell.s === 'Doubts') score = W.doubt;
     else if (cell.s === 'In Progress') score = W.wip;
-    else score = (ch.School === 'Completed' || ch.Coaching === 'Completed') ? W.taught : W.untaught;
+    else score = taught(ch) ? W.taught : W.untaught;
 
     /* A chapter you have nearly closed out in other books is cheap to
        finish — nudge it up. Heavy chapters get a small bump too. */
@@ -118,7 +121,7 @@ window.OS = window.OS || {};
     return {
       doubts: all.filter(i => i.status === 'Doubts'),
       open: all.filter(i => i.status === 'In Progress'),
-      ready: all.filter(i => i.status === 'NYS' && (i.ch.School === 'Completed' || i.ch.Coaching === 'Completed'))
+      ready: all.filter(i => i.status === 'NYS' && i.book !== 'Lecture' && taught(i.ch))
     };
   }
 
@@ -224,18 +227,17 @@ window.OS = window.OS || {};
           chapter: ch, book, status: cell.s
         });
       });
-      if (ch.tS) items.push({ when: ch.tS, who: label(ch.bS), kind: 'cover', chapter: ch, book: OS.covLabel('School'), status: ch.School });
-      if (ch.tC) items.push({ when: ch.tC, who: label(ch.bC), kind: 'cover', chapter: ch, book: OS.covLabel('Coaching'), status: ch.Coaching });
       if (ch.del && ch.dt) items.push({ when: ch.dt, who: label(ch.by), kind: 'del', chapter: ch });
     });
 
+    /* Flash-card sessions and quizzes. Old timer sessions are skipped. */
     store.sessionsLive().forEach(s => {
       const when = s.ms || Date.parse(s.at);
-      if (!when) return;
+      if (!when || !['quiz', 'cards', 'flag'].includes(s.kind)) return;
       items.push({
-        when, who: label(s.by), kind: 'pomo',
+        when, who: label(s.by), kind: s.kind,
         chapter: s.chapterId ? store.chapter(s.chapterId) : null,
-        book: s.book, minutes: s.minutes
+        book: s.book, score: s.score, n: s.n, pass: s.pass, qid: s.qid
       });
     });
 
@@ -285,7 +287,7 @@ window.OS = window.OS || {};
   }
 
   OS.Engine = {
-    daysUntil, fmtDate, cellRemaining, tally, priority,
+    daysUntil, fmtDate, cellRemaining, tally, priority, taught,
     actionQueue, lanes, pace, history, streak, activity, effortByPerson, mockStats
   };
 })();

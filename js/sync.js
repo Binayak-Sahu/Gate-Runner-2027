@@ -18,7 +18,8 @@ window.OS = window.OS || {};
 
   /* The PIN is per board: unlocking one friend's board must not unlock
      the next one opened in the same tab. */
-  const PIN_KEY = 'gate-runner/pin/' + OS.BOARD.key;
+  const PIN_KEY = () => 'gate-runner/pin/' + OS.BOARD.key;
+  const ROLE_KEY = () => 'gate-runner/role/' + OS.BOARD.key;
 
   const Sync = {
     mode: 'unknown',      // unknown | shared | local | offline | error
@@ -32,19 +33,33 @@ window.OS = window.OS || {};
     _timer: null,
     _pushTimer: null,
 
+    /* Who the PIN says is editing: 'student' (the board's own runner)
+       or 'coach'. Held for this tab, per board, like the PIN. */
+    role: null,
+    rememberRole(role) {
+      this.role = role || 'student';
+      try { sessionStorage.setItem(ROLE_KEY(), this.role); } catch (e) {}
+    },
+    recallRole() {
+      try { this.role = sessionStorage.getItem(ROLE_KEY()) || null; } catch (e) { this.role = null; }
+      return this.role;
+    },
+
     /* The PIN is held for this tab only. Closing it locks again. */
     rememberPin(pin) {
       this.pin = pin;
-      try { sessionStorage.setItem(PIN_KEY, pin); } catch (e) {}
+      try { sessionStorage.setItem(PIN_KEY(), pin); } catch (e) {}
     },
     recallPin() {
       if (this.pin) return this.pin;
-      try { this.pin = sessionStorage.getItem(PIN_KEY); } catch (e) {}
+      try { this.pin = sessionStorage.getItem(PIN_KEY()); } catch (e) {}
       return this.pin;
     },
     forgetPin() {
       this.pin = null;
-      try { sessionStorage.removeItem(PIN_KEY); } catch (e) {}
+      this.role = null;
+      try { sessionStorage.removeItem(ROLE_KEY()); } catch (e) {}
+      try { sessionStorage.removeItem(PIN_KEY()); } catch (e) {}
     },
 
     /* Strip fields the server has no business storing. */
@@ -159,8 +174,8 @@ window.OS = window.OS || {};
 
       if (source === 'server') {
         try {
-          await this.request('POST', { op: 'auth', pin: p });
-          return { ok: true, source: 'server' };
+          const r = await this.request('POST', { op: 'auth', pin: p });
+          return { ok: true, source: 'server', role: (r && r.role) || 'student' };
         } catch (e) {
           if (e.status === 401) return { ok: false, source: 'server' };
           this.backend = 'error';
@@ -171,17 +186,35 @@ window.OS = window.OS || {};
       if (source === 'broken') {
         return { ok: false, source: 'broken', error: this.lastError };
       }
-      return { ok: S.checkPin(p), source: 'local' };
+      return { ok: S.checkPin(p), source: 'local', role: 'student' };
     },
 
+    /* Switching boards: forget everything about the last one's server copy. */
+    reset() {
+      clearTimeout(this._pushTimer);
+      this.rev = 0; this.dirty = false; this.busy = false;
+      this.pin = null; this.message = ''; this.lastPull = null;
+      this.recallRole();
+    },
+    /* Send anything still queued before the store is swapped out. */
+    async flush() {
+      clearTimeout(this._pushTimer);
+      if (this.dirty && S.unlocked && this.recallPin()) await this.pushNow();
+    },
+    active: false,
+
     async pull(quiet) {
+      if (!this.active) return;
       if (this.busy) return;
       if (!navigator.onLine) { this.setMode('offline'); return; }
       this.busy = true;
       if (!quiet) this.setMode(this.mode, 'Checking…');
+      const board = OS.BOARD.key;
 
       const verdict = await this.probe();
       this.busy = false;
+      /* The board was switched while this was in flight: drop the answer. */
+      if (board !== OS.BOARD.key || !this.active) return;
 
       if (verdict === false) { this.setMode('local', ''); return; }
       if (verdict === 'error') { this.setMode('error', ''); return; }
@@ -217,9 +250,11 @@ window.OS = window.OS || {};
       if (this.busy) { this.schedulePush(); return; }
       this.busy = true;
       this.setMode(this.mode, 'Saving…');
+      const board = OS.BOARD.key;
       try {
         const data = await this.request('POST', { doc: this.payload() });
         this.busy = false;
+        if (board !== OS.BOARD.key) return;     // switched boards mid-save
         this.dirty = false;
         this.rev = data.rev;
         this.lastPush = Date.now();
@@ -239,6 +274,8 @@ window.OS = window.OS || {};
         }
       }
     },
+
+    stop() { this.active = false; clearTimeout(this._pushTimer); },
 
     setMode(mode, message) {
       this.mode = mode;
@@ -266,7 +303,7 @@ window.OS = window.OS || {};
 
     paint() {
       const chip = document.getElementById('netState');
-      if (!chip) return;
+      if (!chip || !this.active) return;
       const bad = this.mode === 'local' || this.mode === 'offline' || this.mode === 'error';
       const busy = this.busy || this.dirty;
       chip.innerHTML =
@@ -278,7 +315,10 @@ window.OS = window.OS || {};
     },
 
     start() {
+      this.active = true;
       this.pull();
+      if (this._started) return;
+      this._started = true;
       clearInterval(this._timer);
       this._timer = setInterval(() => {
         if (!document.hidden) this.pull(true);

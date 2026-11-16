@@ -172,9 +172,6 @@
 }
 .more:hover { color: var(--ink); }
 
-/* ---------- focus timer ---------- */
-.timer { position: relative; overflow: hidden; }
-.timer .dialwrap { display: flex; align-items: center; gap: 18px; margin: 14px 0 4px; }
 .dial { position: relative; width: 108px; height: 108px; flex: none; }
 .dial svg { transform: rotate(-90deg); width: 100%; height: 100%; }
 .dial .track { stroke: var(--rule); }
@@ -189,21 +186,7 @@
 }
 .dial .phase { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
 
-.timer .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-.timer .task { font-size: 13.5px; line-height: 1.4; }
-.timer .task .none { color: var(--ink-faint); font-style: italic; }
-.timer .taskbk { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
-.timer .controls { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 4px; }
-.timer .nudge { display: inline-flex; }
-.timer .nudge .btn { min-width: 38px; justify-content: center; }
-.timer .nudge .btn + .btn { margin-left: -1px; }
-.timer .nudge .btn:hover:not([disabled]) { border-color: var(--ink); color: var(--ink); z-index: 1; }
 #tMinus[disabled] { opacity: .3; }
-.timer.running { border-color: var(--accent); }
-.timer.running::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, var(--doubt-wash), transparent 40%);
-}
 
 .tally { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 13px; padding-top: 12px; border-top: 1px dashed var(--rule); }
 .tally .pip { width: 9px; height: 15px; border: 1px solid var(--rule); background: transparent; }
@@ -415,7 +398,7 @@ textarea.input { font-size: 11.5px; line-height: 1.5; resize: vertical; min-heig
 @media print {
   body { background: #fff !important; color: #000; }
   .commandbar, .mast-actions, .legend, .more, .lede, .eyebrow,
-  .timer, .colophon, .note, .rowtools, .toasts, .scrim { display: none !important; }
+  .colophon, .note, .rowtools, .toasts, .scrim { display: none !important; }
   .wrap { max-width: none; padding: 0; }
   .card, .tablewrap, .countdown { border-color: #999; break-inside: avoid; box-shadow: none; }
   h1 { font-size: 24px; margin-bottom: 12px; }
@@ -640,11 +623,9 @@ tbody tr:focus-within .rowtools { opacity: 1; }
   .keypad button { height: 56px; }
   .input, select.input, textarea.input, #q, .estinput { font-size: 16px; }
   .estinput { min-height: var(--tap); width: 56px; }
-  .timer .nudge .btn { min-width: var(--tap); }
 }
 
 /* Timer: the book and subject sit on their own line under the chapter */
-.timer .taskbk { display: block; margin-top: 2px; }
 
 /* Roster: name and today's count on the left, "last seen" on the right.
    (The spanning cell was being auto-placed into the first column.) */

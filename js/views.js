@@ -21,12 +21,16 @@ window.OS = window.OS || {};
     focus: null,        // status filter
     book: 'all',        // book filter
     query: '',
-    sort: 'priority',
+    sort: 'syllabus',   // syllabus = grouped by section and group
     hideUntaught: false,
     mode: 'marks',      // marks | estimates
     expanded: {}
   };
   OS.V = V;
+
+  /* Folded groups in the topic sheet, remembered on this device. */
+  OS.folded = new Set((() => { try { return JSON.parse(localStorage.getItem('gate-runner/folded') || '[]'); } catch (e) { return []; } })());
+  OS.saveFolded = () => { try { localStorage.setItem('gate-runner/folded', JSON.stringify([...OS.folded])); } catch (e) {} };
 
   /* ---------- URL sync ---------- */
   function writeHash() {
@@ -36,13 +40,13 @@ window.OS = window.OS || {};
     if (V.book !== 'all') p.set('b', V.book);
     if (V.focus) p.set('f', V.focus);
     if (V.query) p.set('q', V.query);
-    if (V.sort !== 'priority') p.set('o', V.sort);
+    if (V.sort !== 'syllabus') p.set('o', V.sort);
     if (V.hideUntaught) p.set('h', '1');
-    /* Keep ?board= in the address so a bookmark opens the same person. */
-    const base = OS.pretty
-      ? '/' + encodeURIComponent(OS.BOARD.key)
-      : location.pathname + '?board=' + encodeURIComponent(OS.BOARD.key);
-    history.replaceState(null, '', base + (p.toString() ? '#' + p : ''));
+    /* Only a board keeps filters in the address. */
+    if (!OS.ROUTE || OS.ROUTE.view !== 'board') return;
+    const base = OS.pageHref(OS.BOARD.key);
+    const want = base + (p.toString() ? '#' + p : '');
+    if (location.pathname + location.search + location.hash !== want) history.replaceState(history.state, '', want);
   }
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
@@ -51,7 +55,7 @@ window.OS = window.OS || {};
     V.book = p.get('b') || 'all';
     V.focus = p.get('f') || null;
     V.query = (p.get('q') || '').toLowerCase();
-    V.sort = p.get('o') || 'priority';
+    V.sort = p.get('o') || 'syllabus';
     V.hideUntaught = p.get('h') === '1';
     if (V.query && $('q')) $('q').value = V.query;
   }
@@ -67,7 +71,7 @@ window.OS = window.OS || {};
   function inScope(ch) {
     if (V.subject !== 'All' && ch.subject !== V.subject) return false;
     if (V.cls !== 'all' && ch.cls !== +V.cls) return false;
-    if (V.hideUntaught && ch.School !== 'Completed' && ch.Coaching !== 'Completed') return false;
+    if (V.hideUntaught && !E.taught(ch)) return false;
     if (V.book !== 'all' && !ch.books[V.book]) return false;
     return true;
   }
@@ -203,8 +207,8 @@ window.OS = window.OS || {};
     const L = E.lanes(rows, books);
     const defs = [
       { id: 'doubts', cls: 'doubt', title: 'Clear these doubts', why: 'An unresolved question costs more marks per hour than anything else on this page.', items: L.doubts, empty: 'No open doubts in this view.' },
-      { id: 'open', cls: 'prog', title: 'Finish what is open', why: 'Half-worked chapters go stale fastest. Closing one is cheaper than starting two.', items: L.open, empty: 'Nothing half-finished.' },
-      { id: 'ready', cls: 'nys', title: 'Ready to start', why: 'A lecture or your mentor has covered these, so the PYQs will land on prepared ground.', items: L.ready, empty: 'Everything already taught has been started.' }
+      { id: 'open', cls: 'prog', title: 'Finish what is open', why: 'Half-worked topics go stale fastest. Closing one is cheaper than starting two.', items: L.open, empty: 'Nothing half-finished.' },
+      { id: 'ready', cls: 'nys', title: 'Ready to start', why: 'The lecture is done on these, so Gorai and the PYQs will land on prepared ground.', items: L.ready, empty: 'Everything with a finished lecture has been started.' }
     ];
 
     const host = $('queues');
@@ -222,7 +226,8 @@ window.OS = window.OS || {};
               <span class="bk">${esc(it.book)} · ${esc(it.ch.subject)} · ${esc(OS.clsShort(it.ch.cls))}</span>
             </span>
             <span class="cost">${pfmt(it.cost)}p</span>
-            <button class="go" data-focus="${it.ch.id}" data-book="${esc(it.book)}" title="Load into the timer" aria-label="Load ${esc(it.ch.name)} into the timer">▸</button>
+            ${OS.Gates && OS.Gates.has(it.ch, it.book)
+              ? `<button class="go" data-gate="${it.ch.id}" data-book="${esc(it.book)}" title="${it.book === 'Formula' ? 'Open the flash cards' : 'Start the timed quiz'}" aria-label="${it.book === 'Formula' ? 'Flash cards' : 'Quiz'} for ${esc(it.ch.name)}">▸</button>` : ''}
           </li>`).join('')}
         </ol>
         ${def.items.length > 6 ? `<button class="more" data-q="${def.id}">${open ? 'show fewer' : '+ ' + (def.items.length - 6) + ' more'}</button>` : ''}`
@@ -240,10 +245,7 @@ window.OS = window.OS || {};
       V.expanded[b.dataset.q] = !V.expanded[b.dataset.q];
       render();
     });
-    qsa('.go', host).forEach(b => b.onclick = () => {
-      OS.Timer.assign(b.dataset.focus, b.dataset.book);
-      toast('Loaded into the timer', 'good');
-    });
+    qsa('.go', host).forEach(b => b.onclick = () => OS.Gates.open(b.dataset.gate, b.dataset.book));
   }
 
   /* ============================================================
@@ -371,26 +373,6 @@ window.OS = window.OS || {};
   }
 
   /* ============================================================
-     4c. Board switcher — the squad, and whose board this is
-     ============================================================ */
-  function renderBoardNav() {
-    const nav = $('boardNav');
-    if (!nav || nav.dataset.built) return;
-    nav.dataset.built = '1';
-    nav.innerHTML = `<a class="bn squad" href="${OS.pageHref('dashboard')}">Dashboard</a>` +
-      OS.BOARDS.map(b => `<a class="bn${b.key === OS.BOARD.key ? ' on' : ''}" href="${OS.pageHref(b.key)}"
-        ${b.key === OS.BOARD.key ? 'aria-current="page"' : ''}>${esc(b.name)}</a>`).join('');
-    document.title = OS.BOARD.name + ' · Gate Runner 2027';
-    /* The runner's own motto replaces the quote under the title. */
-    if (OS.BOARD.motto && $('motto')) {
-      const [a1, a2] = OS.BOARD.motto;
-      $('motto').innerHTML = `${esc(a1)}<br><span class="u">${esc(a2)}</span>`;
-      $('mottoBy').textContent = OS.BOARD.mottoBy || OS.BOARD.name;
-    }
-    const nm = $('boardName'); if (nm) nm.textContent = OS.BOARD.name + "'s board";
-  }
-
-  /* ============================================================
      5. Activity — who has been doing what
      ============================================================ */
   const VERB = {
@@ -400,10 +382,9 @@ window.OS = window.OS || {};
   function renderActivity() {
     const host = $('activityBody');
     const me = S.who();
-    $('whoAmI').textContent = me ? 'you are ' + me : 'name yourself in settings';
+    $('whoAmI').textContent = me ? 'you are ' + me : 'unlock to sign your work';
 
     const people = S.people().filter(p => p.name);
-    const today = E.effortByPerson(S);
     const allFeed = E.activity(S);
     const feed = allFeed.slice(0, V.expanded.activity ? 40 : 9);
 
@@ -412,14 +393,14 @@ window.OS = window.OS || {};
         ${people.slice(0, 4).map(p => `
           <div class="person ${p.name === me ? 'me' : ''}">
             <span class="nm">${esc(p.name)}${p.name === me ? ' <span class="tag">you</span>' : ''}</span>
-            <span class="stat">${today[p.name] ? today[p.name] + ' pom today' : 'nothing logged today'}</span>
+            <span class="stat">${p.name === OS.COACH_NAME ? 'mentor' : 'runner'}</span>
             <span class="seen">${esc(ago(p.last))}</span>
           </div>`).join('')}
       </div>` : '';
 
     if (!feed.length) {
       host.innerHTML = roster + `<p class="none">Nothing has happened on this board yet.
-        Once anyone marks a chapter or runs the timer, it shows up here.</p>`;
+        Once anyone marks a topic, clears flash cards or takes a quiz, it shows up here.</p>`;
       return;
     }
 
@@ -432,9 +413,12 @@ window.OS = window.OS || {};
             text = it.kind === 'mock'
               ? `logged <b>${esc(it.mock.label)}</b> · ${esc(fmtScore(it.mock))}`
               : `removed the mock <b>${esc(it.mock.label)}</b>`;
-          } else if (it.kind === 'pomo') {
-            text = `ran a ${it.minutes}-minute session${it.chapter
-              ? ` on <b>${esc(it.chapter.name)}</b>${it.book ? ' · ' + esc(it.book) : ''}` : ''}`;
+          } else if (it.kind === 'quiz') {
+            text = `${it.pass ? 'passed' : 'took'} the revision quiz on <b>${esc(it.chapter ? it.chapter.name : 'a topic')}</b> · ${it.score}/${it.n}`;
+          } else if (it.kind === 'flag') {
+            text = `thinks the answer key of <b>GATE ${esc(String(it.qid || '').replace('-', ' Q.'))}</b> is wrong`;
+          } else if (it.kind === 'cards') {
+            text = `cleared the flash cards for <b>${esc(it.chapter ? it.chapter.name : 'a topic')}</b>${it.n ? ' · ' + it.n + ' cards' : ''}`;
           } else if (it.kind === 'del') {
             text = `deleted <b>${esc(it.chapter.name)}</b>`;
           } else if (it.kind === 'cover') {
@@ -442,8 +426,9 @@ window.OS = window.OS || {};
           } else {
             text = `${VERB[it.status] || 'changed'} <b>${esc(it.chapter.name)}</b> · ${esc(it.book)}`;
           }
-          return `<li class="${it.kind === 'pomo' ? 'pomo' : ''}">
-            <span class="mk">${it.kind === 'pomo' ? '◔' : it.kind === 'mock' ? '✎' : stDot}</span>
+          const mk = it.kind === 'quiz' ? (it.pass ? '✔' : '◔') : it.kind === 'cards' ? '❏' : it.kind === 'flag' ? '⚑' : it.kind === 'mock' ? '✎' : stDot;
+          return `<li class="${it.kind === 'quiz' || it.kind === 'cards' ? 'pomo' : ''}">
+            <span class="mk">${mk}</span>
             <span class="body"><b class="nm">${esc(it.who)}</b> ${text}</span>
             <span class="when">${esc(ago(it.when))}</span>
           </li>`;
@@ -462,10 +447,10 @@ window.OS = window.OS || {};
      ============================================================ */
   function renderMatrix(rows, books, minutes) {
     const editing = S.unlocked;
-    const cols = ['School', 'Coaching', ...books];
+    const cols = books.slice();
 
     $('mhead').innerHTML =
-      `<th class="ch">Chapter</th>` +
+      `<th class="ch">Topic</th>` +
       cols.map(c => `<th>${esc(OS.covLabel(c))}${C.BOOK_BY_KEY[c] ? `<span class="sub">${esc(C.BOOK_BY_KEY[c].note)}</span>` : `<span class="sub">${esc(C.COVERAGE_NOTE[c] || 'taught?')}</span>`}</th>`).join('') +
       `<th>Left</th>`;
 
@@ -480,10 +465,12 @@ window.OS = window.OS || {};
       const rem = ch => books.reduce((n, bk) => n + E.cellRemaining(ch.books[bk]), 0);
       list.sort((a, b) => rem(b) - rem(a));
     } else {
+      const gi = ch => (OS.GROUP_ORDER[ch.subject] || []).indexOf(ch.group);
       list.sort((a, b) =>
         C.SUBJECT_ORDER.indexOf(a.subject) - C.SUBJECT_ORDER.indexOf(b.subject) ||
-        a.cls - b.cls || a.seq - b.seq);
+        gi(a) - gi(b) || a.cls - b.cls || a.seq - b.seq);
     }
+    const grouped = V.sort === 'syllabus';
 
     const body = $('mbody');
     /* Re-rendering replaces every button, so note which cell had focus
@@ -506,7 +493,34 @@ window.OS = window.OS || {};
       return;
     }
 
+    /* Grouped view: a fold-out header row before each group, with the
+       group's own progress. Folded groups are remembered on this device. */
+    const groupKey = ch => ch.subject + '|' + ch.group;
+    const groupStats = {};
+    if (grouped) list.forEach(ch => {
+      const g = groupStats[groupKey(ch)] || (groupStats[groupKey(ch)] = { list: [] });
+      g.list.push(ch);
+    });
+    let lastGroup = null;
+
     list.forEach(ch => {
+      if (grouped && groupKey(ch) !== lastGroup) {
+        lastGroup = groupKey(ch);
+        const g = groupStats[lastGroup];
+        const t = E.tally(g.list, books);
+        const folded = OS.folded.has(lastGroup);
+        const hr = el('tr', { class: 'grouprow' + (folded ? ' folded' : '') });
+        hr.innerHTML = `<td colspan="${cols.length + 2}">
+          <button type="button" class="grouptoggle" data-group="${esc(lastGroup)}" aria-expanded="${!folded}">
+            <span class="caret">▾</span>
+            <span class="gname">${esc(ch.group)}</span>
+            ${V.subject === 'All' ? `<span class="gsub">${esc(ch.subject)}</span>` : ''}
+            <span class="gbar"><span class="gfill" style="width:${t.pctDone}%"></span></span>
+            <span class="gfig">${t.pctDone}% · ${g.list.length} ${g.list.length === 1 ? 'topic' : 'topics'}${t.remaining ? ' · ' + t.remaining + 'p left' : ''}</span>
+          </button></td>`;
+        body.appendChild(hr);
+      }
+      if (grouped && OS.folded.has(groupKey(ch))) return;
       const tr = el('tr');
       const rem = books.reduce((n, bk) => n + E.cellRemaining(ch.books[bk]), 0);
       const hasDoubt = books.some(bk => ch.books[bk]?.s === 'Doubts');
@@ -532,12 +546,16 @@ window.OS = window.OS || {};
           }
           const st = C.STATUS_BY_KEY[cell.s];
           const dim = (V.focus && V.focus !== cell.s) ? ' dim' : '';
+          /* Formula and Revision open their flash cards / quiz instead of
+             cycling, and stay clickable while locked so anyone can practise. */
+          const gated = OS.Gates.has(ch, col);
+          const gateTip = gated ? (col === 'Formula' ? ' — open the flash cards' : ' — take the timed quiz') : '';
           html += `<td><span class="cell${dim}">
-            <button class="cellbtn" type="button" ${editing ? '' : 'disabled tabindex="-1"'}
+            <button class="cellbtn${gated ? ' gated' : ''}" type="button" ${editing || gated ? '' : 'disabled tabindex="-1"'}
               data-ch="${ch.id}" data-book="${esc(col)}"
-              title="${esc(col)}: ${st.label}${editing ? ' — click to advance; hold or right-click to choose' : ''}"
-              aria-label="${esc(ch.name)} — ${esc(col)}: ${st.label}">
-              <span class="b ${st.cls}"></span>
+              title="${esc(col)}: ${st.label}${gateTip || (editing ? ' — click to advance; hold or right-click to choose' : '')}"
+              aria-label="${esc(ch.name)} — ${esc(col)}: ${st.label}${gateTip}">
+              <span class="b ${st.cls}"></span>${gated ? `<span class="gatemark" aria-hidden="true">${col === 'Formula' ? '❏' : '⏱'}</span>` : ''}
             </button></span></td>`;
         } else {
           const v = ch[col] || 'NYS';
@@ -569,9 +587,17 @@ window.OS = window.OS || {};
       const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; pressed = null; };
 
       body.addEventListener('click', e => {
+        const tog = e.target.closest('.grouptoggle');
+        if (tog) {
+          const k = tog.dataset.group;
+          OS.folded.has(k) ? OS.folded.delete(k) : OS.folded.add(k);
+          OS.saveFolded(); render(); return;
+        }
         const btn = e.target.closest('.cellbtn');
-        if (!btn || !S.unlocked) return;
+        if (!btn) return;
         if (suppressClick) { suppressClick = false; return; }
+        if (btn.classList.contains('gated')) { OS.Gates.open(btn.dataset.ch, btn.dataset.book); return; }
+        if (!S.unlocked) return;
         if (btn.dataset.ch) {
           S.cycleStatus(btn.dataset.ch, btn.dataset.book, e.shiftKey);
         } else if (btn.dataset.cov) {
@@ -622,7 +648,7 @@ window.OS = window.OS || {};
     });
     qsa('[data-del]', body).forEach(b => b.onclick = () => {
       const ch = S.chapter(b.dataset.del);
-      OS.ask.confirm(`Delete “${ch.name}” (${ch.subject} · ${OS.clsLabel(ch.cls)})? Its marks go with it. Undo brings it back.`, 'Delete topic', () => {
+      OS.ask.confirm(`Delete “${ch.name}” (${ch.subject} · ${ch.group})? Its marks go with it. Undo brings it back.`, 'Delete topic', () => {
         S.removeChapter(ch.id);
         toast('Topic deleted — Undo brings it back');
       });
@@ -636,9 +662,14 @@ window.OS = window.OS || {};
     if (!ch) return;
     const key = isCov ? btn.dataset.col : btn.dataset.book;
     const current = isCov ? (ch[key] || 'NYS') : (ch.books[key] && ch.books[key].s);
+    /* Formula and Revision are ticked by clearing the cards / passing the
+       quiz. Only the coach can set them by hand. */
+    const locked = !isCov && OS.Gates.has(ch, key) && OS.Sync.role !== 'coach';
     OS.Modals.openPicker({
       title: ch.name,
-      sub: isCov ? OS.covLabel(key) + ' — ' + (C.COVERAGE_NOTE[key] || 'taught?') : key,
+      sub: isCov ? OS.covLabel(key) + ' — ' + (C.COVERAGE_NOTE[key] || 'taught?')
+        : key + (locked ? ' — clear the ' + (key === 'Formula' ? 'flash cards' : 'quiz') + ' to tick it' : ''),
+      hide: locked ? ['Completed'] : [],
       current,
       onPick: status => {
         if (isCov) S.setCoverage(ch.id, key, status);
@@ -787,6 +818,8 @@ window.OS = window.OS || {};
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = null;
+      /* Only the board view draws from the board's store. */
+      if (!OS.ROUTE || OS.ROUTE.view !== 'board' || !S.state) return;
       writeHash();
       const books = activeBooks();
       const all = scoped();
@@ -797,10 +830,7 @@ window.OS = window.OS || {};
       renderCountdown(rows, books);
       renderBookCards(rows, books, minutes);
       renderQueues(rows, books, minutes);
-      OS.Timer.invalidate();
-      OS.Timer.render(true);
       renderPace();
-      renderBoardNav();
       renderMocks();
       renderActivity();
       renderBalance(rows, books, minutes);

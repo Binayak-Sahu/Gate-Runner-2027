@@ -69,7 +69,7 @@ window.OS = window.OS || {};
       title: setting ? 'Choose a new PIN' : 'Unlock editing',
       body: `
         <p class="help" id="pinHelp">${setting
-          ? 'Four to eight digits. Write it somewhere — there is no recovery.'
+          ? 'Three to eight digits. Write it somewhere — there is no recovery.'
           : 'Enter your PIN to turn on editing.'}</p>
         ${setting ? '' : '<p class="pinsource" id="pinSource">Checking where to verify this…</p>'}
         <div class="pinwrap" id="pinwrap">
@@ -88,7 +88,7 @@ window.OS = window.OS || {};
         const help = qs('#pinHelp', modal);
 
         function paint() {
-          dots.innerHTML = Array.from({ length: Math.max(4, entry.length) },
+          dots.innerHTML = Array.from({ length: Math.max(3, entry.length) },
             (_, i) => `<span class="pindot ${i < entry.length ? 'on' : ''}"></span>`).join('');
         }
         function fail(msg) {
@@ -98,7 +98,7 @@ window.OS = window.OS || {};
           entry = ''; paint();
         }
         function submit() {
-          if (entry.length < 4) return fail('At least four digits.');
+          if (entry.length < 3) return fail('At least three digits.');
           if (setting) {
             if (stage === 1) {
               firstEntry = entry; entry = ''; stage = 2;
@@ -115,7 +115,7 @@ window.OS = window.OS || {};
           const attempt = entry;
           Promise.resolve(OS.Sync.checkPin(attempt))
             .then(r => {
-              if (r.ok) { closeFn(); onSuccess && onSuccess(attempt); return; }
+              if (r.ok) { closeFn(); onSuccess && onSuccess(attempt, r.role); return; }
               if (r.source === 'broken') {
                 /* Nothing was actually checked. Saying "wrong PIN" here
                    would send you hunting for the wrong problem. */
@@ -144,8 +144,7 @@ window.OS = window.OS || {};
           Promise.resolve(OS.Sync.pinSource()).then(src => {
             el.className = 'pinsource ' + src;
             if (src === 'server') {
-              el.innerHTML = '<b>Shared board.</b> Checked on the server: ' + esc(OS.BOARD.name)
-                + '\'s PIN (<code>BURN_PIN_' + esc(OS.BOARD.key.toUpperCase()) + '</code>, or <code>BURN_PIN</code>), or the <code>COACH_PIN</code>.';
+              el.innerHTML = '<b>Shared board.</b> ' + esc(OS.BOARD.name) + '\'s own PIN, or the coach\'s.';
             } else if (src === 'broken') {
               el.innerHTML = '<b>Shared board is not answering.</b> '
                 + esc(OS.Sync.lastError || '') + ' No PIN can be verified until that is fixed.';
@@ -191,19 +190,10 @@ window.OS = window.OS || {};
 
         <div class="field-row">
           <div class="field">
-            <label>Pomodoro length</label>
-            <input class="input" id="sMin" type="number" inputmode="numeric" min="5" max="180" value="${s.minutes}">
-            <span class="help">Minutes of focus in one unit.</span>
-          </div>
-          <div class="field">
-            <label>Break length</label>
-            <input class="input" id="sBreak" type="number" inputmode="numeric" min="1" max="60" value="${s.breakMinutes}">
-            <span class="help">Minutes between units.</span>
-          </div>
-          <div class="field">
-            <label>Daily ceiling</label>
+            <label>Daily target</label>
             <input class="input" id="sCap" type="number" inputmode="numeric" min="1" max="30" value="${s.capacity}">
-            <span class="help">Pomodoros you can honestly sustain.</span>
+            <span class="help">Units of finished work a day you can honestly sustain. One unit is about 50 minutes of the
+              work a mark stands for; 4 is roughly four hours of study.</span>
           </div>
         </div>
 
@@ -217,16 +207,7 @@ window.OS = window.OS || {};
         </div>
 
         <div class="field">
-          <label>Your name on this board</label>
-          <input class="input" id="sWho" maxlength="24" placeholder="e.g. Bink"
-            value="${esc(S.who())}" aria-label="Your name">
-          <span class="help">Stamped on every change you make, so the Activity panel can say who did
-            what. Stored on this device only — each person sets their own, and it never syncs over
-            anyone else's.</span>
-        </div>
-
-        <div class="field">
-          <label>Passes in play</label>
+          <label>Columns in play</label>
           <div class="booktoggles" id="bookToggles"></div>
           <p class="help">Switching a pass off takes it out of the debt, the queues and the
             topic sheet. Nothing is deleted — every mark stays in storage, so switching it
@@ -355,17 +336,12 @@ window.OS = window.OS || {};
         qs('#sPin', modal).onclick = () => openPin(null, 'set');
 
         qs('#sSave', modal).onclick = () => {
-          S.setWho(qs('#sWho', modal).value);
           /* Out-of-range numbers are pulled into range, not rejected. */
           const clamp = (id, lo, hi, dflt) => {
             const v = Math.round(+qs(id, modal).value);
             return Number.isFinite(v) && v > 0 ? Math.min(hi, Math.max(lo, v)) : dflt;
           };
-          const next = {
-            minutes: clamp('#sMin', 5, 180, C.DEFAULT_MINUTES),
-            breakMinutes: clamp('#sBreak', 1, 60, C.DEFAULT_BREAK),
-            capacity: clamp('#sCap', 1, 30, C.DEFAULT_CAPACITY)
-          };
+          const next = { capacity: clamp('#sCap', 1, 30, C.DEFAULT_CAPACITY) };
           Object.entries(next).forEach(([k, v]) => { if (S.state.settings[k] !== v) S.set(k, v); });
           close(); OS.render(); toast('Settings saved', 'good');
         };
@@ -538,7 +514,6 @@ window.OS = window.OS || {};
       ['L', 'Lock or unlock editing'],
       ['1 – 7', 'Switch subject tab (1 is All)'],
       ['E', 'Toggle marks / estimates'],
-      ['P', 'Start or pause the timer'],
       ['B', 'Open backup and restore'],
       ['S', 'Open settings'],
       ['A', 'Add a topic (unlocked)'],
@@ -596,12 +571,12 @@ window.OS = window.OS || {};
   };
 
   /* ---------- the four-mark picker (long-press / right-click) ---------- */
-  function openPicker({ title, sub, current, onPick }) {
+  function openPicker({ title, sub, current, onPick, hide }) {
     openModal({
       title,
       body: `<p class="help picker-sub">${esc(sub)}</p>
         <div class="picker" role="group" aria-label="Choose a mark">
-          ${C.STATUSES.map(st => `
+          ${C.STATUSES.filter(st => !(hide || []).includes(st.key)).map(st => `
             <button type="button" class="pick" data-pick="${esc(st.key)}" aria-pressed="${st.key === current}">
               <span class="b ${st.cls}"></span><span>${esc(st.label)}</span>
             </button>`).join('')}

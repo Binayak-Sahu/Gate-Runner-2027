@@ -1,0 +1,150 @@
+/* ============================================================
+   gates.css — flash cards, the timed quiz, the grouped topic sheet,
+   the formula sheet and the view crossfade.
+   ============================================================ */
+
+/* ---------- views & crossfade ---------- */
+body:not([data-view="board"]) .board-only { display: none !important; }
+body:not([data-view="dashboard"]) .dash-only { display: none !important; }
+.view[hidden] { display: none !important; }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease; }
+.wrap { transition: opacity .14s ease; }
+.wrap.fading { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .wrap { transition: none; }
+}
+
+.boardnav .bn.sheet { border-style: dotted; }
+
+/* ---------- grouped topic sheet ---------- */
+tr.grouprow td { padding: 0; background: var(--card-sunk); border-top: 1px solid var(--rule); }
+.grouptoggle {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 40px;
+  font-family: var(--sans); font-size: 13px; color: var(--ink);
+}
+.grouptoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.grouptoggle .caret { font-family: var(--mono); font-size: 11px; width: 12px; transition: transform .15s ease; color: var(--ink-soft); }
+.grouptoggle[aria-expanded="false"] .caret { transform: rotate(-90deg); }
+.grouptoggle .gname { font-weight: 600; }
+.grouptoggle .gsub { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.grouptoggle .gbar { flex: 1; max-width: 220px; height: 5px; border-radius: 3px; background: var(--rule-soft); overflow: hidden; margin-left: auto; }
+.grouptoggle .gfill { display: block; height: 100%; background: var(--done); }
+.grouptoggle .gfig { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+
+.cellbtn.gated { position: relative; }
+.gatemark {
+  position: absolute; top: 2px; right: 3px; font-size: 9px; line-height: 1;
+  color: var(--ink-faint); pointer-events: none;
+}
+
+/* ---------- shared bits ---------- */
+.gate-note { font-size: 13px; color: var(--ink-soft); border-left: 3px solid var(--prog); padding: 4px 10px; margin: 12px 0 0; background: var(--prog-wash); }
+.gate-note.good { border-color: var(--done); background: var(--done-wash); }
+.fc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+.fc-actions kbd { font-family: var(--mono); font-size: 10px; opacity: .65; margin-left: 6px; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; }
+@media (hover: none) { .fc-actions kbd { display: none; } }
+
+.gate-done { text-align: center; padding: 18px 8px 6px; }
+.gate-done .big { display: block; font-size: 44px; line-height: 1; color: var(--done); }
+.gate-done.bad .big { color: var(--doubt); }
+.gate-done h4 { font-family: var(--serif); font-size: 22px; margin: 10px 0 6px; }
+.gate-done p { color: var(--ink-soft); margin: 0 auto; max-width: 46ch; }
+.gate-done .fc-actions { justify-content: center; }
+
+/* ---------- flash cards ---------- */
+.fc-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.fc-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--rule-soft); overflow: hidden; }
+.fc-bar span { display: block; height: 100%; background: var(--done); transition: width .25s ease; }
+.fc-count { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; }
+
+.fc-card {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 14px;
+  width: 100%; min-height: 220px; padding: 26px 24px; justify-content: center; text-align: center;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 12px;
+  box-shadow: 0 1px 0 var(--rule-soft), 0 10px 28px -18px rgba(0,0,0,.35);
+  animation: fcIn .22s ease;
+}
+.fc-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-card.flipped { cursor: default; border-color: var(--done); animation: fcFlip .28s ease; }
+@keyframes fcIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fcFlip { from { transform: rotateX(70deg); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .fc-card, .fc-card.flipped { animation: none; } }
+
+.fc-q { font-family: var(--serif); font-size: 19px; line-height: 1.35; color: var(--ink); }
+.fc-hint { font-size: 12.5px; color: var(--ink-faint); font-style: italic; }
+.fc-a { font-size: 18px; line-height: 1.5; padding: 12px 10px; border-top: 1px dashed var(--rule); overflow-x: auto; }
+.fc-note { font-size: 13px; color: var(--ink-soft); }
+.fc-tip { font-size: 13px; background: var(--done-wash); border-radius: 6px; padding: 7px 10px; text-align: left; }
+.fc-src { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* ---------- quiz ---------- */
+.qz-intro p { margin: 0 0 10px; }
+.qz-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.qz-dots { display: flex; gap: 6px; }
+.qz-dot {
+  all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; text-align: center; line-height: 30px;
+  font-family: var(--mono); font-size: 12px; border: 1px solid var(--rule); color: var(--ink-soft);
+}
+.qz-dot.done { background: var(--done-wash); border-color: var(--done); color: var(--ink); }
+.qz-dot.on { border: 2px solid var(--ink); line-height: 28px; color: var(--ink); }
+.qz-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qz-clock { font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.qz-clock.low { color: var(--doubt); }
+.qz-count { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+.qz-tag { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px; }
+
+/* The question is a crop of the official paper: always on white,
+   whatever the theme, so the scan reads as printed. */
+.qz-img { background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 8px; overflow-x: auto; }
+.qz-img img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+
+.qz-opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.qz-opt {
+  all: unset; cursor: pointer; box-sizing: border-box; min-width: 52px; height: 44px; border-radius: 8px; text-align: center; line-height: 42px;
+  font-family: var(--mono); font-size: 15px; font-weight: 600; border: 1px solid var(--rule); background: var(--card); color: var(--ink);
+}
+.qz-opt[aria-pressed="true"] { background: var(--ink); color: var(--accent-ink); border-color: var(--ink); }
+.qz-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qz-opt[disabled] { cursor: default; opacity: .7; }
+.qz-msq { font-size: 12px; color: var(--ink-faint); font-style: italic; }
+.qz-nat { margin-top: 14px; }
+.qz-nat .input { max-width: 220px; font-family: var(--mono); font-size: 16px; }
+
+.qz-verdict { font-size: 13.5px; margin: 10px 0 0; }
+.qz-verdict.ok, li.ok .qz-verdict { color: var(--done); }
+.qz-verdict.no, li.no .qz-verdict { color: var(--doubt); }
+.qz-verdict b { color: var(--ink); }
+.flagbtn { font-size: 12px; margin-left: 6px; }
+.qz-review { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-direction: column; gap: 18px; }
+.qz-review li { border-left: 3px solid var(--done); padding-left: 12px; }
+.qz-review li.no { border-color: var(--doubt); }
+
+/* ---------- formula sheet ---------- */
+.sheetbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 16px; }
+.sheetbar .input { max-width: 280px; }
+.fsubject { margin-bottom: 18px; padding: 18px 20px; }
+.fsubject h3 { font-family: var(--serif); font-size: 22px; margin: 0 0 4px; }
+.fgroup { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.ftopic h5 { font-size: 14px; margin: 12px 0 6px; }
+.ftopic h5 .cls { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; padding: 1px 5px; border: 1px solid var(--accent); color: var(--accent); border-radius: 3px; vertical-align: 2px; margin-left: 4px; }
+.ftopic dl { margin: 0; }
+.frow { display: grid; grid-template-columns: minmax(150px, 2fr) 3fr; gap: 4px 16px; padding: 7px 0; border-bottom: 1px dashed var(--rule-soft); break-inside: avoid; }
+.frow dt { font-size: 13px; color: var(--ink-soft); }
+.frow dd { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.frow .fa { font-size: 14.5px; color: var(--ink); overflow-x: auto; }
+.frow .fnote { font-size: 12px; color: var(--ink-soft); }
+.frow .ftip { font-size: 12px; color: var(--done); }
+.frow.added dt::after { content: ' · added'; font-family: var(--mono); font-size: 9.5px; color: var(--ink-faint); }
+@media (max-width: 640px) {
+  .frow { grid-template-columns: 1fr; }
+  .fsubject { padding: 14px; }
+  .fc-card { min-height: 190px; padding: 20px 14px; }
+  .fc-q { font-size: 17px; }
+}
+@media print {
+  .sheetbar { display: none !important; }
+  .fsubject { box-shadow: none; border: 0; padding: 0; }
+}

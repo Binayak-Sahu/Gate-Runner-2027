@@ -205,6 +205,7 @@ window.OS = window.OS || {};
         ch.t = ch.t || 0; ch.tS = ch.tS || 0; ch.tC = ch.tC || 0;
         ch.w = typeof ch.w === 'number' ? ch.w : 1;
         ch.School = ch.School || 'NYS';
+        if (!ch.group) ch.group = OS.GROUP_OF[ch.name] || 'Other topics';
         ch.Coaching = ch.Coaching || 'NYS';
         C.BOOKS.forEach(b => {
           if (!OS.bookApplies(b.key, ch.subject)) { delete ch.books[b.key]; return; }
@@ -295,6 +296,14 @@ window.OS = window.OS || {};
     },
     get canUndo() { return this._undo.length > 0; },
 
+    /* Open another runner's board in place: forget this board's undo
+       history and lock state, then load the other one from this device. */
+    reload() {
+      this._undo = []; this._redo = [];
+      this.unlocked = false; this.fresh = false; this.corrupt = false;
+      this.load();
+    },
+
     /* ---------- pub/sub ---------- */
     on(fn) { this._subs.push(fn); },
     emit() { this._subs.forEach(fn => fn()); },
@@ -308,8 +317,42 @@ window.OS = window.OS || {};
 
     setStatus(id, book, status) {
       const ch = this.chapter(id); if (!ch || !ch.books[book]) return;
+      const cell = ch.books[book];
+      if (cell.s === status) return;
       this.snapshot();
-      ch.books[book].s = status;
+      /* Effort is finished work: the study debt this change repaid (or,
+         going backwards, took back) is credited to today. */
+      const left = k => (C.STATUS_BY_KEY[k] || { left: 1 }).left;
+      this.credit(cell.e * (left(cell.s) - left(status)));
+      cell.s = status;
+      cell.t = now();
+      cell.by = who();
+      this.persist(); this.emit();
+    },
+
+    /* Add (or take back) pomodoro-equivalents of finished work today. */
+    credit(units) {
+      if (!units) return;
+      const d = today();
+      const v = Math.max(0, Math.round(((this.state.log[d] || 0) + units) * 10) / 10);
+      if (v > 0) this.state.log[d] = v; else delete this.state.log[d];
+      this.state.logT[d] = now();
+    },
+
+    /* A record of a flash-card session or a quiz, kept in the synced
+       event list so the activity feed and the dashboard can show it. */
+    logEvent(ev) {
+      const t = now();
+      this.state.sessions.push(Object.assign({ at: new Date(t).toISOString(), ms: t, by: who() }, ev));
+      if (this.state.sessions.length > 800) this.state.sessions = this.state.sessions.slice(-800);
+      this.persist(true); this.emit();
+    },
+
+    /* Last quiz / flash-card result on a cell. Stamped like a mark, so it
+       syncs and the retry cooldown holds on every device. */
+    setCellMeta(id, book, meta) {
+      const ch = this.chapter(id); if (!ch || !ch.books[book]) return;
+      ch.books[book].q = Object.assign({}, ch.books[book].q || {}, meta);
       ch.books[book].t = now();
       ch.books[book].by = who();
       this.persist(); this.emit();
@@ -379,48 +422,6 @@ window.OS = window.OS || {};
     },
 
     /* ---------- effort log ---------- */
-    /* `endedAt` is when the focus block actually finished, which can be
-       earlier than now if the phone was locked when it ran out. */
-    logPomodoro(chapterId, book, minutes, endedAt) {
-      const end = endedAt && endedAt <= now() ? endedAt : now();
-      const d = new Date(end).toLocaleDateString('en-CA');
-      this.state.log[d] = (this.state.log[d] || 0) + 1;
-      this.state.logT[d] = now();
-      this.state.sessions.push({
-        at: new Date(end).toISOString(), ms: end, by: who(),
-        chapterId: chapterId || null, book: book || null, minutes
-      });
-      if (this.state.sessions.length > 800) this.state.sessions = this.state.sessions.slice(-800);
-      this.persist(true); this.emit();
-    },
-    /* The -1 button. Removes one unit from today and drops the session
-       that created it, so the ledger and the log never drift apart. */
-    unlogPomodoro() {
-      const d = today();
-      if (!(this.state.log[d] > 0)) return false;
-      this.state.log[d] -= 1;
-      this.state.logT[d] = now();          // kept even at zero: it carries the removal
-      if (!this.state.log[d]) delete this.state.log[d];
-      /* Mark (not delete) today's latest session, matching on the LOCAL
-         date — an ISO string is UTC, which is yesterday before 05:30 IST. */
-      for (let i = this.state.sessions.length - 1; i >= 0; i--) {
-        const x = this.state.sessions[i];
-        if (x.x) continue;
-        if (new Date(x.ms || x.at).toLocaleDateString('en-CA') === d) {
-          this.state.sessions[i] = Object.assign({}, x, { x: true, xt: now() });
-          break;
-        }
-      }
-      this.persist(true); this.emit();
-      return true;
-    },
-    adjustToday(delta) {
-      const d = today();
-      this.state.log[d] = Math.max(0, (this.state.log[d] || 0) + delta);
-      this.state.logT[d] = now();
-      if (!this.state.log[d]) delete this.state.log[d];
-      this.persist(); this.emit();
-    },
     /* Sessions that still count (removed ones are kept as markers). */
     sessionsLive() { return (this.state.sessions || []).filter(x => !x.x); },
     loggedOn(dateStr) { return this.state.log[dateStr] || 0; },
