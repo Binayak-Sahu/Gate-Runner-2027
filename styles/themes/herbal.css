@@ -1,0 +1,75 @@
+/* ============================================================
+   herbal.css — Rana's board.
+   A greenhouse at night: deep leaf green, lime new growth, amber
+   resin for work in progress, and a big seven-leaf frond where the
+   sun used to be.
+   ============================================================ */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap");
+
+[data-theme="herbal"] {
+  --paper: #0D1710;
+  --card: #132118;
+  --card-sunk: #0F1B13;
+  --ink: #E4F1D9;
+  --ink-soft: #9DBA97;
+  --ink-faint: #89A684;
+  --rule: rgba(178, 222, 140, .20);
+  --rule-soft: rgba(178, 222, 140, .09);
+
+  --grid: rgba(155, 212, 106, .035);
+  --grid-bold: rgba(155, 212, 106, .07);
+
+  --done: #8FD45E;
+  --prog: #E2AE4E;
+  --doubt: #F07662;
+  --nys: #5D7A60;
+  --done-wash: rgba(143, 212, 94, .13);
+  --prog-wash: rgba(226, 174, 78, .13);
+  --doubt-wash: rgba(240, 118, 98, .14);
+
+  --accent: #B8E86A;
+  --accent-ink: #0D1710;
+  --edit: #D6A8F0;
+  --edit-wash: rgba(214, 168, 240, .14);
+
+  --serif: "Fraunces", "IBM Plex Serif", Georgia, serif;
+
+  --lift: 0 1px 0 rgba(0, 0, 0, .4), 0 10px 26px -14px rgba(60, 140, 40, .35);
+  --lift-hi: 0 1px 0 rgba(0, 0, 0, .5), 0 22px 50px -22px rgba(60, 140, 40, .5);
+}
+
+[data-theme="herbal"] body {
+  background-image:
+    url("../../assets/leaf-faint.svg"),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 180px 140px, var(--grid-size) var(--grid-size), var(--grid-size) var(--grid-size);
+  background-position: 40px 30px, 0 0, 0 0;
+}
+[data-theme="herbal"] .sunfield { display: none; }
+[data-theme="herbal"] .themeart {
+  background: url("../../assets/leaf.svg") no-repeat center / contain;
+  width: 460px; height: 352px; top: -40px; right: -70px;
+  opacity: .5; transform: rotate(14deg);
+  animation: sway 9s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 30px rgba(143, 212, 94, .25));
+}
+@keyframes sway { from { transform: rotate(10deg); } to { transform: rotate(18deg); } }
+
+[data-theme="herbal"] .b.done::after { border-color: #0D1710; }
+[data-theme="herbal"] .seg.prog,
+[data-theme="herbal"] .seg.doubt { --stripe: rgba(13, 23, 16, .55); }
+[data-theme="herbal"] .card,
+[data-theme="herbal"] .countdown,
+[data-theme="herbal"] .tablewrap { border-radius: 14px; }
+[data-theme="herbal"] .countdown { overflow: hidden; }
+[data-theme="herbal"] .boardnav .bn,
+[data-theme="herbal"] .pill,
+[data-theme="herbal"] .btn { border-radius: 999px; }
+[data-theme="herbal"] .cd-days { color: var(--accent); text-shadow: 0 0 28px rgba(184, 232, 106, .25); }
+[data-theme="herbal"] .creed .u { color: var(--accent); font-style: italic; }
+
+@media (max-width: 720px) {
+  [data-theme="herbal"] .themeart { width: 280px; height: 214px; top: -30px; right: -90px; opacity: .3; }
+}
+@media (prefers-reduced-motion: reduce) { [data-theme="herbal"] .themeart { animation: none; } }

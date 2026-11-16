@@ -1,0 +1,110 @@
+/* ============================================================
+   cyber.css — Count's board.
+   Night city terminal: near-black violet, neon cyan for finished
+   work, hot magenta for the red pencil, a receding neon grid where
+   the sun used to be, and faint scanlines over everything.
+   ============================================================ */
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Share+Tech+Mono&display=swap");
+
+[data-theme="cyber"] {
+  --paper: #07060F;
+  --card: #0F0C1F;
+  --card-sunk: #0B0918;
+  --ink: #E9F6FF;
+  --ink-soft: #96A6CF;
+  --ink-faint: #8394BE;
+  --rule: rgba(0, 240, 255, .22);
+  --rule-soft: rgba(0, 240, 255, .09);
+
+  --grid: rgba(255, 43, 214, .05);
+  --grid-bold: rgba(0, 240, 255, .07);
+  --grid-size: 28px;
+  --grid-major: 140px;
+
+  --done: #19F5C8;
+  --prog: #FFD23F;
+  --doubt: #FF3864;
+  --nys: #4E4F82;
+  --done-wash: rgba(25, 245, 200, .12);
+  --prog-wash: rgba(255, 210, 63, .12);
+  --doubt-wash: rgba(255, 56, 100, .15);
+
+  --accent: #FF2BD6;
+  --accent-ink: #07060F;
+  --edit: #9D7BFF;
+  --edit-wash: rgba(157, 123, 255, .16);
+
+  --serif: "Orbitron", "IBM Plex Sans", sans-serif;
+  --mono: "Share Tech Mono", "IBM Plex Mono", ui-monospace, monospace;
+
+  --lift: 0 0 0 1px rgba(0, 240, 255, .15), 0 10px 30px -14px rgba(255, 43, 214, .45);
+  --lift-hi: 0 0 0 1px rgba(0, 240, 255, .3), 0 22px 54px -20px rgba(255, 43, 214, .6);
+}
+
+[data-theme="cyber"] .sunfield { display: none; }
+/* A neon horizon: a perspective grid receding towards a magenta sun. */
+[data-theme="cyber"] .themeart {
+  width: 520px; height: 300px; top: -10px; right: -60px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 70%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 70%, transparent 100%);
+}
+[data-theme="cyber"] .themeart::before {
+  content: ""; position: absolute; left: 50%; top: 18%; width: 170px; height: 170px; margin-left: -85px;
+  border-radius: 50%;
+  background: repeating-linear-gradient(to bottom, #FF2BD6 0 9px, transparent 9px 14px),
+              linear-gradient(#FFD23F, #FF2BD6);
+  background-blend-mode: normal;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent 56%, #000 60%, transparent 63%, #000 68%, transparent 72%, #000 78%);
+          mask-image: linear-gradient(#000 55%, transparent 56%, #000 60%, transparent 63%, #000 68%, transparent 72%, #000 78%);
+  filter: drop-shadow(0 0 22px rgba(255, 43, 214, .7));
+  opacity: .85;
+}
+[data-theme="cyber"] .themeart::after {
+  content: ""; position: absolute; left: -50%; right: -50%; bottom: -10%; height: 60%;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, .7) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, .7) 1px, transparent 1px);
+  background-size: 40px 26px;
+  transform: perspective(220px) rotateX(62deg);
+  transform-origin: top;
+  animation: drive 2.4s linear infinite;
+}
+@keyframes drive { from { background-position: 0 0; } to { background-position: 0 26px; } }
+
+/* Scanlines over the whole page, never catching clicks. */
+[data-theme="cyber"] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px);
+}
+[data-theme="cyber"] h1,
+[data-theme="cyber"] .creed blockquote,
+[data-theme="cyber"] .sec-head h3 { text-transform: uppercase; letter-spacing: .04em; font-weight: 800; }
+[data-theme="cyber"] .creed blockquote { font-size: clamp(22px, 3.6vw, 34px); }
+[data-theme="cyber"] .creed .u { color: var(--accent); text-shadow: 0 0 14px rgba(255, 43, 214, .7); background: none; }
+[data-theme="cyber"] .cd-days {
+  font-family: var(--serif); color: var(--done);
+  text-shadow: 0 0 10px rgba(25, 245, 200, .7), 0 0 34px rgba(25, 245, 200, .35);
+}
+[data-theme="cyber"] .gauge .fig { text-shadow: 0 0 10px rgba(0, 240, 255, .35); }
+[data-theme="cyber"] .card,
+[data-theme="cyber"] .countdown,
+[data-theme="cyber"] .tablewrap {
+  border-color: rgba(0, 240, 255, .35);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+[data-theme="cyber"] .boardnav .bn.on {
+  background: transparent; color: var(--accent); border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(255, 43, 214, .55), inset 0 0 8px rgba(255, 43, 214, .3);
+}
+[data-theme="cyber"] .b.done { box-shadow: 0 0 8px rgba(25, 245, 200, .7); }
+[data-theme="cyber"] .b.done::after { border-color: #07060F; }
+[data-theme="cyber"] .b.doubt { box-shadow: 0 0 8px rgba(255, 56, 100, .6); }
+[data-theme="cyber"] .seg.prog,
+[data-theme="cyber"] .seg.doubt { --stripe: rgba(7, 6, 15, .6); }
+[data-theme="cyber"] .mockchart .series path { stroke: var(--done); filter: drop-shadow(0 0 4px rgba(25, 245, 200, .8)); }
+[data-theme="cyber"] .mockchart .series circle { stroke: var(--done); }
+
+@media (max-width: 720px) {
+  [data-theme="cyber"] .themeart { width: 320px; height: 200px; right: -110px; opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) { [data-theme="cyber"] .themeart::after { animation: none; } }

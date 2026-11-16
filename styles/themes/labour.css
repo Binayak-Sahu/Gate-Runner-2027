@@ -1,0 +1,79 @@
+/* ============================================================
+   labour.css — Saswata's board.
+   The site office: concrete-grey stock, safety-yellow and black
+   hazard tape, hi-vis orange for the red pencil, stencil headings,
+   and a hard hat hanging where the sun used to be.
+   ============================================================ */
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Text:wght@600;800&display=swap");
+
+[data-theme="labour"] {
+  --paper: #E7E4DC;
+  --card: #F4F2EC;
+  --card-sunk: #ECE9E1;
+  --ink: #1C1C1A;
+  --ink-soft: #4F4C45;
+  --ink-faint: #5C5951;
+  --rule: rgba(28, 28, 26, .22);
+  --rule-soft: rgba(28, 28, 26, .10);
+
+  --grid: rgba(28, 28, 26, .045);
+  --grid-bold: rgba(28, 28, 26, .08);
+  --grid-size: 24px;
+  --grid-major: 120px;
+
+  --done: #2E7D32;
+  --prog: #B86A00;
+  --doubt: #C62828;
+  --nys: #827D72;
+  --done-wash: rgba(46, 125, 50, .12);
+  --prog-wash: rgba(245, 196, 0, .22);
+  --doubt-wash: rgba(198, 40, 40, .11);
+
+  --accent: #E8590C;
+  --accent-ink: #FFFFFF;
+  --edit: #1565C0;
+  --edit-wash: rgba(21, 101, 192, .10);
+
+  --hazard: repeating-linear-gradient(-45deg, #F5C400 0 14px, #1C1C1A 14px 28px);
+  --serif: "Big Shoulders Stencil Text", "IBM Plex Sans Condensed", Impact, sans-serif;
+
+  --lift: 0 2px 0 rgba(28, 28, 26, .18), 0 10px 22px -14px rgba(28, 28, 26, .45);
+  --lift-hi: 0 2px 0 rgba(28, 28, 26, .22), 0 20px 40px -20px rgba(28, 28, 26, .55);
+}
+
+[data-theme="labour"] .sunfield { display: none; }
+[data-theme="labour"] .themeart {
+  background: url("../../assets/hardhat.svg") no-repeat center / contain;
+  width: 280px; height: 205px; top: 70px; right: 10px;
+  transform: rotate(-8deg);
+}
+/* Hazard tape across the top of the page and on the countdown plate. */
+[data-theme="labour"] body::before {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 8px;
+  background: var(--hazard); z-index: 50;
+}
+[data-theme="labour"] .countdown { border: 2px solid var(--ink); position: relative; }
+[data-theme="labour"] .countdown::before {
+  content: ""; display: block; grid-column: 1 / -1; height: 12px; background: var(--hazard);
+}
+[data-theme="labour"] .card { border: 2px solid var(--ink); }
+[data-theme="labour"] .tablewrap { border: 2px solid var(--ink); }
+[data-theme="labour"] h1,
+[data-theme="labour"] .creed blockquote,
+[data-theme="labour"] .sec-head h3 {
+  text-transform: uppercase; letter-spacing: .01em;
+}
+[data-theme="labour"] .creed blockquote { font-weight: 800; }
+[data-theme="labour"] .cd-days {
+  font-family: var(--serif); font-weight: 800; color: var(--ink);
+  -webkit-text-stroke: 0; letter-spacing: 0;
+}
+[data-theme="labour"] .boardnav .bn.on { background: #F5C400; color: #1C1C1A; border-color: #1C1C1A; }
+[data-theme="labour"] .btn:not(.ghost) { background: #1C1C1A; border-color: #1C1C1A; }
+[data-theme="labour"] .lockchip.on { background: #F5C400; color: #1C1C1A; border-color: #1C1C1A; }
+[data-theme="labour"] .verdict .tag { border-width: 2px; }
+[data-theme="labour"] .seg.prog { background: var(--hazard); }
+
+@media (max-width: 720px) {
+  [data-theme="labour"] .themeart { width: 170px; height: 125px; top: 110px; right: -30px; opacity: .22; }
+}

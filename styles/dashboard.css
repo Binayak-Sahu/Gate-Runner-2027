@@ -1,0 +1,128 @@
+/* ============================================================
+   dashboard.css — the race page only. Loaded by dashboard.html.
+   Runner colours come in as --c on each lane and row.
+   ============================================================ */
+
+/* ---------- leaderboard ---------- */
+.squadtable { width: 100%; border-collapse: collapse; }
+.squadtable th, .squadtable td { text-align: center; }
+.squadtable td.nm, .squadtable th.nm { text-align: left; padding-left: 14px; white-space: nowrap; }
+.squadtable td.nm a { color: var(--ink); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--rule); }
+.squadtable td.nm a:hover { border-bottom-color: var(--ink); }
+.squadtable .rank { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); margin-right: 8px; }
+.squadtable .fig { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+.squadtable .sub { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--ink-soft); margin-top: 2px; }
+.squadtable .good { color: var(--done); }
+.squadtable .warn { color: var(--prog); }
+.squadtable .bad { color: var(--doubt); }
+.spark { display: inline-flex; align-items: flex-end; gap: 2px; height: 22px; }
+.spark i { display: block; width: 4px; background: var(--rule); }
+.spark i.met { background: var(--done); }
+.spark i.part { background: var(--prog); }
+.heat { width: 100%; border-collapse: collapse; }
+.heat th { font-size: 9.5px; }
+.heat td { padding: 0; border: 1px solid var(--card); }
+.heat td.nm { text-align: left; padding: 8px 14px; font-weight: 600; font-size: 13px; }
+.heat .hc {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px;
+  font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.heat .hc small { font-size: 9px; color: var(--ink-soft); }
+.doubtlist { list-style: none; margin: 0; padding: 0; columns: 2 320px; column-gap: 24px; }
+.doubtlist li { break-inside: avoid; padding: 7px 0; border-bottom: 1px solid var(--rule-soft); font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.doubtlist .who { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+.doubtlist .bk { font-family: var(--mono); font-size: 10px; color: var(--ink-soft); }
+.doubtlist .n { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--doubt); white-space: nowrap; }
+.squadnote { font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+
+
+.swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+.boardnav .bn .swatch { margin-right: 6px; }
+
+/* ---------- the race track ---------- */
+.track { padding: 18px 18px 14px; }
+.track-scale {
+  display: flex; justify-content: space-between; margin: 0 0 6px 180px;
+  font-family: var(--mono); font-size: var(--t-micro); color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase;
+}
+.lanes { display: flex; flex-direction: column; gap: 0; border-top: 1px dashed var(--rule); }
+.lane {
+  display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center;
+  border-bottom: 1px dashed var(--rule); min-height: 64px;
+}
+.lane-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 10px 8px 0; }
+.lane-name a { color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; }
+.lane-name a:hover { text-decoration: underline; }
+.lane-no {
+  font-family: var(--mono); font-size: 10px; color: var(--accent-ink); background: var(--c);
+  min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px;
+}
+.lane-pos { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.lane-pos.first { color: var(--c); font-weight: 600; }
+.lane-fig { font-family: var(--mono); font-size: 13px; font-weight: 600; width: 100%; }
+.lane-diff { font-family: var(--mono); font-size: 10px; color: var(--ink-soft); }
+.lane-diff.good { color: var(--done); }
+.lane-diff.bad { color: var(--doubt); }
+.lane-run {
+  position: relative; height: 64px;
+  background:
+    linear-gradient(90deg, transparent calc(25% - .5px), var(--rule-soft) calc(25% - .5px) calc(25% + .5px), transparent calc(25% + .5px),
+      transparent calc(50% - .5px), var(--rule-soft) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px),
+      transparent calc(75% - .5px), var(--rule-soft) calc(75% - .5px) calc(75% + .5px), transparent calc(75% + .5px));
+  margin-right: 14px;
+}
+/* chequered finish line */
+.lane-run::after {
+  content: ""; position: absolute; right: -14px; top: 0; bottom: 0; width: 12px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 6px 6px; opacity: .55;
+}
+.trail {
+  position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px;
+  background: var(--c); opacity: .35; border-radius: 3px; transition: width var(--slow) var(--ease-out);
+}
+.runner {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  transition: left var(--slow) var(--ease-out);
+}
+.runner .dotp {
+  display: block; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--c); border: 3px solid var(--card);
+  box-shadow: 0 0 0 2px var(--c), 0 4px 12px -2px var(--c);
+}
+.ghost {
+  position: absolute; top: 12px; bottom: 12px; width: 0; border-left: 2px dashed var(--c); opacity: .55;
+}
+.track-key { margin: 10px 0 0; font-family: var(--mono); font-size: var(--t-micro); color: var(--ink-soft); }
+.ghost-key { display: inline-block; width: 0; height: 12px; border-left: 2px dashed var(--ink-soft); margin-right: 6px; vertical-align: -2px; }
+
+/* ---------- coach's notes ---------- */
+.notes { list-style: none; margin: 0; padding: 0; }
+.notes li { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--rule-soft); font-size: 13.5px; line-height: 1.5; }
+.notes li:last-child { border-bottom: 0; }
+.notes .nd { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--nys); transform: translateY(-1px); }
+.notes li.good .nd { background: var(--done); }
+.notes li.warn .nd { background: var(--prog); }
+.notes li.bad .nd { background: var(--doubt); }
+.notes code { font-family: var(--mono); font-size: 12px; }
+
+/* ---------- subject races ---------- */
+.subrace h4 { font-family: var(--serif); font-size: 17px; }
+.subrace .of { margin-bottom: 10px; }
+.sr-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 44px; gap: 8px; align-items: center; margin-top: 7px; font-size: 13px; }
+.sr-nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-track { height: 10px; border: 1px solid var(--rule); position: relative; overflow: hidden; border-radius: 5px; }
+.sr-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); transition: width var(--slow) var(--ease-out); }
+.sr-fig { font-family: var(--mono); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- sprint ---------- */
+.sprintchart { width: 100%; height: auto; display: block; overflow: visible; }
+.sprintchart .base { stroke: var(--rule); }
+.sprintchart .ax { fill: var(--ink-soft); font-family: var(--mono); font-size: 9px; }
+
+@media (max-width: 720px) {
+  .track { padding: 14px 12px 10px; }
+  .track-scale { margin-left: 0; }
+  .lane { grid-template-columns: 1fr; min-height: 0; padding-top: 6px; }
+  .lane-name { padding: 2px 0 0; }
+  .lane-run { height: 44px; }
+}
