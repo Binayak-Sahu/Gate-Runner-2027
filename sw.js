@@ -1,5 +1,5 @@
 /* Offline-first cache. Bump CACHE when you ship a change. */
-const CACHE = 'gate-runner-v3';
+const CACHE = 'gate-runner-v4';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './assets/favicon.svg',
   './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png',
@@ -14,7 +14,11 @@ const ASSETS = [
 /* Question images (assets/pyq/) are cached the first time each is shown. */
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  /* cache: 'reload' skips the browser's own HTTP cache, so an update
+     never stores yesterday's files under today's version. */
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

@@ -195,7 +195,16 @@
   /* ---------- service worker ---------- */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
+      /* When a new version takes over, reload once so the page and its
+         scripts are from the same release. */
+      let reloaded = false;
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        reloaded = true; location.reload();
+      });
       navigator.serviceWorker.register('/sw.js').then(reg => {
+        reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const w = reg.installing;
           if (!w) return;
