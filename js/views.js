@@ -79,7 +79,8 @@ window.OS = window.OS || {};
   function searched(list) {
     if (!V.query) return list;
     const q = V.query;
-    return list.filter(ch => ch.name.toLowerCase().includes(q) || ch.subject.toLowerCase().includes(q));
+    return list.filter(ch => ch.name.toLowerCase().includes(q) || ch.subject.toLowerCase().includes(q)
+      || (ch.group || '').toLowerCase().includes(q));
   }
 
   /* ============================================================
@@ -508,7 +509,7 @@ window.OS = window.OS || {};
         lastGroup = groupKey(ch);
         const g = groupStats[lastGroup];
         const t = E.tally(g.list, books);
-        const folded = OS.folded.has(lastGroup);
+        const folded = !V.query && OS.folded.has(lastGroup);   // a search always shows its matches
         const hr = el('tr', { class: 'grouprow' + (folded ? ' folded' : '') });
         hr.innerHTML = `<td colspan="${cols.length + 2}">
           <button type="button" class="grouptoggle" data-group="${esc(lastGroup)}" aria-expanded="${!folded}">
@@ -520,7 +521,7 @@ window.OS = window.OS || {};
           </button></td>`;
         body.appendChild(hr);
       }
-      if (grouped && OS.folded.has(groupKey(ch))) return;
+      if (grouped && !V.query && OS.folded.has(groupKey(ch))) return;
       const tr = el('tr');
       const rem = books.reduce((n, bk) => n + E.cellRemaining(ch.books[bk]), 0);
       const hasDoubt = books.some(bk => ch.books[bk]?.s === 'Doubts');

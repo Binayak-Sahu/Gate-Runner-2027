@@ -40,7 +40,7 @@ window.OS = window.OS || {};
         let grpHtml = '';
         topics().filter(t => t.subject === sub && t.group === group).forEach(t => {
           const cards = (OS.FORMULAS[t.name] || []).filter(c =>
-            !q || strip(c.q + ' ' + c.a + ' ' + (c.note || '') + ' ' + (c.tip || '') + ' ' + t.name).includes(q));
+            !q || strip(c.q + ' ' + c.a + ' ' + (c.note || '') + ' ' + (c.tip || '') + ' ' + t.name + ' ' + group + ' ' + sub).includes(q));
           if (!cards.length) return;
           shown += cards.length;
           grpHtml += `<section class="ftopic">
