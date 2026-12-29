@@ -148,3 +148,12 @@ tr.grouprow td { padding: 0; background: var(--card-sunk); border-top: 1px solid
   .sheetbar { display: none !important; }
   .fsubject { box-shadow: none; border: 0; padding: 0; }
 }
+
+/* ---------- syllabus layout ---------- */
+.tab .secno { font-size: 10px; opacity: .6; }
+tr.coversrow td { padding: 7px 12px 9px 34px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); text-align: left; white-space: normal; }
+tr.coversrow td span { display: block; max-width: 92ch; }
+tr.coversrow b { font-weight: 600; color: var(--ink); }
+@media (max-width: 640px) { tr.coversrow td { padding-left: 12px; } tr.coversrow td span { max-width: calc(100vw - 56px); } }
+.secpick { display: none; }
+@media (max-width: 720px) { .secpick { display: block; width: 100%; font-size: 16px; min-height: 44px; margin: 8px 0 2px; } #tabs { display: none; } }

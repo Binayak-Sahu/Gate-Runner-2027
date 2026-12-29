@@ -131,23 +131,25 @@ OS.CONFIG = {
      fits about 80 days at 5 pomodoros a day with room left for mocks.
      Judgement calls — override any cell from the Estimates view. */
   POMO_PLAN: {
-    'Maths & GA':         { Lecture: 1, Gorai: 1.5, PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
-    'Dev & Survey':       { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
-    'Eng Mechanics':      { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
-    'Methods & Machines': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
-    'Vent & Safety':      { Lecture: 1, Gorai: 1,   PYQ: 1.2, Formula: 0.5, Revision: 0.5 },
-    'Planning & Systems': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 }
+    'General Aptitude': { Lecture: 1, Gorai: 1.5, PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Engineering Mathematics': { Lecture: 1, Gorai: 1.5, PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Geology, Development & Surveying': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Engineering Mechanics': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Mining Methods & Machinery': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
+    'Environment, Ventilation & Hazards': { Lecture: 1, Gorai: 1,   PYQ: 1.2, Formula: 0.5, Revision: 0.5 },
+    'Economics, Planning & Systems': { Lecture: 1, Gorai: 1,   PYQ: 1.5, Formula: 0.5, Revision: 0.5 },
   },
 
   /* How fast this student moves through each subject: below 1 is a
      strength, above 1 a weak area that needs more time per problem. */
   STRENGTH: {
-    'Maths & GA': 1.0,
-    'Dev & Survey': 1.0,
-    'Eng Mechanics': 1.0,
-    'Methods & Machines': 1.0,
-    'Vent & Safety': 1.0,
-    'Planning & Systems': 1.0
+    'General Aptitude': 1.0,
+    'Engineering Mathematics': 1.0,
+    'Geology, Development & Surveying': 1.0,
+    'Engineering Mechanics': 1.0,
+    'Mining Methods & Machinery': 1.0,
+    'Environment, Ventilation & Hazards': 1.0,
+    'Economics, Planning & Systems': 1.0,
   },
 
   DEFAULT_MINUTES: 50,   // one unit of effort
@@ -164,17 +166,20 @@ OS.CONFIG = {
   YIELD_BONUS: 10,       // a high-yield topic outranks a low-yield one at the same mark
 
   PACE_WINDOW: 14,       // days shown in the pace chart
-  SUBJECT_ORDER: ['Maths & GA', 'Dev & Survey', 'Eng Mechanics', 'Methods & Machines', 'Vent & Safety', 'Planning & Systems'],
+  /* The syllabus sections, in paper order. Must match js/seed.js. */
+  SUBJECT_ORDER: ['General Aptitude', 'Engineering Mathematics', 'Geology, Development & Surveying', 'Engineering Mechanics', 'Mining Methods & Machinery', 'Environment, Ventilation & Hazards', 'Economics, Planning & Systems'],
 
   /* What the syllabus sections are called in the official paper, for
      the tooltip on each tab. */
+  SUBJECT_NO: { 'Engineering Mathematics': '1', 'Geology, Development & Surveying': '2', 'Engineering Mechanics': '3', 'Mining Methods & Machinery': '4', 'Environment, Ventilation & Hazards': '5', 'Economics, Planning & Systems': '6' },
   SUBJECT_NOTE: {
-    'Maths & GA': 'General Aptitude + Section 1, Engineering Mathematics',
-    'Dev & Survey': 'Section 2 — Mining Geology, Mine Development and Surveying',
-    'Eng Mechanics': 'Section 3 — Engineering Mechanics only (geomechanics left out)',
-    'Methods & Machines': 'Section 4 — Mining Methods and Machinery',
-    'Vent & Safety': 'Section 5 — Surface Environment, Ventilation and Underground Hazards',
-    'Planning & Systems': 'Section 6 — Mineral Economics, Mine Planning, Systems Engineering'
+    'General Aptitude': 'General Aptitude — 15 marks, common to every GATE paper',
+    'Engineering Mathematics': 'Section 1 — Engineering Mathematics',
+    'Geology, Development & Surveying': 'Section 2 — Mining Geology, Mine Development and Surveying',
+    'Engineering Mechanics': 'Section 3 — Engineering Mechanics only (geomechanics and ground control left out on purpose)',
+    'Mining Methods & Machinery': 'Section 4 — Mining Methods and Machinery',
+    'Environment, Ventilation & Hazards': 'Section 5 — Surface Environment, Mine Ventilation and Underground Hazards',
+    'Economics, Planning & Systems': 'Section 6 — Mineral Economics, Mine Planning, Systems Engineering'
   }
 };
 

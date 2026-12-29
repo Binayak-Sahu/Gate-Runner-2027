@@ -7,7 +7,7 @@
                only when every card is "Got it". Clearing the pile ticks
                Formula.
    Revision  — a timed quiz of real GATE questions on the topic (topped
-               up from the same group when the topic has few). Pass it
+               up from the same group or section when the topic has few). Pass it
                inside the time and Revision ticks. A failed attempt
                waits a few minutes and comes back with other questions.
 
@@ -36,7 +36,13 @@ window.OS = window.OS || {};
     const own = ownQuestions(ch);
     if (own.length >= Q.size) return { own, extra: [] };
     const groupNames = new Set(S.live().filter(c => c.subject === ch.subject && c.group === ch.group && c.id !== ch.id).map(c => c.name));
-    const extra = (OS.PYQ || []).filter(q => groupNames.has(q.topic));
+    let extra = (OS.PYQ || []).filter(q => groupNames.has(q.topic));
+    /* Small groups (Differential Equations is one topic) borrow from the
+       rest of the section. */
+    if (own.length + extra.length < Q.size) {
+      const names = new Set(S.live().filter(c => c.subject === ch.subject && c.id !== ch.id).map(c => c.name));
+      extra = (OS.PYQ || []).filter(q => names.has(q.topic));
+    }
     return { own, extra };
   }
 
@@ -203,9 +209,9 @@ window.OS = window.OS || {};
           const done = cell.s === 'Completed';
           host.innerHTML = `
             <div class="qz-intro">
-              <p><b>${n} GATE question${n === 1 ? '' : 's'}</b> on this topic${pool.own.length < n ? ' and its group' : ''}, against the clock:
+              <p><b>${n} GATE question${n === 1 ? '' : 's'}</b> on this topic${pool.own.length < n ? ' and its section' : ''}, against the clock:
                 ${Q.minutes[1]} min for a 1-mark question, ${Q.minutes[2]} for a 2-mark one. Get <b>${need} of ${n}</b> right to tick Revision.</p>
-              <p class="help">${pool.own.length} question${pool.own.length === 1 ? '' : 's'} from this topic in the 2022–2026 papers${pool.extra.length ? `, ${pool.extra.length} more in its group` : ''}.
+              <p class="help">${pool.own.length} question${pool.own.length === 1 ? '' : 's'} from this topic in the 2022–2026 papers${pool.extra.length ? `, ${pool.extra.length} more from its section` : ''}.
                 Answers are checked against the official IIT keys.${meta.at ? ` Last attempt: ${meta.score}/${meta.n}${meta.pass ? ', passed' : ''}.` : ''}</p>
               ${done ? '<p class="gate-note good">Revision is already ticked — this run is extra practice.</p>' : ''}
               ${waitMs > 0 && !coach ? `<p class="gate-note">Last attempt missed. Next try in <b>${Math.ceil(waitMs / 60000)} min</b> — use the time on the PYQs below.</p>` : ''}
@@ -309,7 +315,7 @@ window.OS = window.OS || {};
             const q = list[i];
             const was = checked[q.id];
             host.innerHTML = `
-              <div class="qz-top"><span class="qz-count">Question ${i + 1} of ${list.length}${pool.own.includes(q) ? '' : ' · from the same group'}</span></div>
+              <div class="qz-top"><span class="qz-count">Question ${i + 1} of ${list.length}${pool.own.includes(q) ? '' : ' · from the same section'}</span></div>
               ${qMeta(q)}
               ${qImage(q)}
               ${answerUI(q, ans[q.id], !!was)}

@@ -81,7 +81,7 @@
     }
     const settings = Object.assign({ books: {}, targets: [], capacity: C.DEFAULT_CAPACITY, minutes: C.DEFAULT_MINUTES }, doc.settings || {});
     doc.log = doc.log || {};
-    const chapters = doc.chapters.filter(c => !c.del);
+    const chapters = doc.chapters.filter(c => !c.del).map(OS.placeTopic);
     const books = OS.liveBooks('All', settings);
     const t = E.tally(chapters, books);
 

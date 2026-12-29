@@ -51,6 +51,8 @@ window.OS = window.OS || {};
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
     V.subject = p.get('s') || 'All';
+    V.subject = OS.OLD_SUBJECT[V.subject] || V.subject;      // links from before the syllabus layout
+    if (!C.SUBJECT_ORDER.includes(V.subject)) V.subject = 'All';
     V.cls = p.get('c') || 'all';
     V.book = p.get('b') || 'all';
     V.focus = p.get('f') || null;
@@ -80,7 +82,8 @@ window.OS = window.OS || {};
     if (!V.query) return list;
     const q = V.query;
     return list.filter(ch => ch.name.toLowerCase().includes(q) || ch.subject.toLowerCase().includes(q)
-      || (ch.group || '').toLowerCase().includes(q));
+      || (ch.group || '').toLowerCase().includes(q)
+      || (OS.GROUP_COVERS[ch.subject + '|' + ch.group] || '').toLowerCase().includes(q));
   }
 
   /* ============================================================
@@ -466,10 +469,10 @@ window.OS = window.OS || {};
       const rem = ch => books.reduce((n, bk) => n + E.cellRemaining(ch.books[bk]), 0);
       list.sort((a, b) => rem(b) - rem(a));
     } else {
-      const gi = ch => (OS.GROUP_ORDER[ch.subject] || []).indexOf(ch.group);
+      const gi = ch => { const i = (OS.GROUP_ORDER[ch.subject] || []).indexOf(ch.group); return i < 0 ? 99 : i; };   // hand-added topics last
       list.sort((a, b) =>
         C.SUBJECT_ORDER.indexOf(a.subject) - C.SUBJECT_ORDER.indexOf(b.subject) ||
-        gi(a) - gi(b) || a.cls - b.cls || a.seq - b.seq);
+        gi(a) - gi(b) || a.seq - b.seq);
     }
     const grouped = V.sort === 'syllabus';
 
@@ -520,6 +523,13 @@ window.OS = window.OS || {};
             <span class="gfig">${t.pctDone}% · ${g.list.length} ${g.list.length === 1 ? 'topic' : 'topics'}${t.remaining ? ' · ' + t.remaining + 'p left' : ''}</span>
           </button></td>`;
         body.appendChild(hr);
+        /* What the official syllabus lists here, so nothing is missed. */
+        const covers = OS.GROUP_COVERS[lastGroup];
+        if (covers && !folded && !V.query) {
+          const cr = el('tr', { class: 'coversrow' });
+          cr.innerHTML = `<td colspan="${cols.length + 2}"><span><b>Syllabus:</b> ${esc(covers)}</span></td>`;
+          body.appendChild(cr);
+        }
       }
       if (grouped && !V.query && OS.folded.has(groupKey(ch))) return;
       const tr = el('tr');
@@ -739,12 +749,19 @@ window.OS = window.OS || {};
       ['All', ...C.SUBJECT_ORDER].forEach(s => {
         tabs.appendChild(el('button', {
           class: 'tab', type: 'button', role: 'tab', 'data-subject': s,
-          html: `<span>${esc(s)}</span><span class="n"></span>`,
+          html: `${C.SUBJECT_NO[s] ? `<span class="secno">${C.SUBJECT_NO[s]}</span>` : ''}<span>${esc(s)}</span><span class="n"></span>`,
           title: C.SUBJECT_NOTE && C.SUBJECT_NOTE[s] ? C.SUBJECT_NOTE[s] : null,
           onclick: () => { V.subject = s; if (V.book !== 'all' && !OS.bookApplies(V.book, s) && s !== 'All') V.book = 'all'; render(); }
         }));
       });
     }
+    /* Phones get a dropdown: a strip of tabs hides the last sections. */
+    const pick = $('secPick');
+    if (!pick.options.length) {
+      pick.innerHTML = ['All', ...C.SUBJECT_ORDER].map(s => `<option value="${esc(s)}">${s === 'All' ? 'All sections' : (C.SUBJECT_NO[s] ? C.SUBJECT_NO[s] + '. ' : '') + esc(s)}</option>`).join('');
+      pick.onchange = () => { V.subject = pick.value; render(); };
+    }
+    pick.value = V.subject;
     qsa('.tab', tabs).forEach(t => {
       const s = t.dataset.subject;
       t.setAttribute('aria-selected', s === V.subject);

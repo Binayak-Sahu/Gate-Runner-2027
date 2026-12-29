@@ -57,9 +57,10 @@ It never writes and refreshes itself every 25 seconds.
 
 ## What a board tracks
 
-**Topics.** 88 topics from the GATE 2027 MN syllabus in six tabs: Maths & GA, Dev & Survey, Eng
-Mechanics, Methods & Machines, Vent & Safety, Planning & Systems. **Geomechanics and ground
-control are left out on purpose**; only the Engineering Mechanics part of Section 3 is tracked.
+**Topics.** 88 topics laid out like the official GATE 2027 MN syllabus (IIT Madras): one tab per
+section, one group per syllabus heading, in syllabus order, with the official coverage under each
+heading. General Aptitude has its own tab. **Geomechanics and ground control are left out on
+purpose**; only the Engineering Mechanics part of Section 3 is tracked.
 
 **Yield tiers.** **HY** marks a topic asked in most 2022–2026 papers; **LY** marks one asked now
 and then, or new in 2027. High-yield topics rank first in *Do these next*.

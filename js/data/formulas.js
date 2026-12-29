@@ -31,7 +31,7 @@ OS.FORMULAS = {
     { q: "Work: A alone takes a days, B alone b days — together?", a: "T = ab / (a + b)", src: "added" },
     { q: "Permutations and combinations of r from n", a: "<sup>n</sup>P<sub>r</sub> = n!/(n−r)! &nbsp;·&nbsp; <sup>n</sup>C<sub>r</sub> = n!/(r!(n−r)!)", src: "added" }
   ],
-  "Linear algebra — rank, inverse, eigenvalues, linear systems": [
+  "Linear algebra — determinants, rank, inverse, linear systems, eigenvalues": [
     { q: "Inverse through the adjoint", a: "A<sup>−1</sup> = adj A / |A| · A · adj A = |A| I · (adj A)<sup>−1</sup> = A / |A|" },
     { q: "Determinant rules", a: "Swap two rows: sign flips · one row × k: |A| × k · whole n×n matrix × k: k<sup>n</sup>|A|" },
     { q: "Rank facts", a: "rank(kA) = rank(A) = rank(AA<sup>T</sup>) · rank(A<sub>m×n</sub>) ≤ min(m, n) · rank(AB) ≤ min(rank A, rank B) · |A| ≠ 0 ⇔ rank n" },
@@ -43,7 +43,7 @@ OS.FORMULAS = {
     { q: "Inverse of a 2×2 matrix [a b; c d]", a: "A<sup>−1</sup> = (1/(ad − bc)) · [d −b; −c a]", src: "added" },
     { q: "Cayley–Hamilton theorem", a: "Every square matrix satisfies its own characteristic equation: if |A − λI| = 0 gives p(λ), then p(A) = 0", src: "added" }
   ],
-  "Calculus — limits, maxima/minima, mean value, series": [
+  "Calculus — limits, L’Hospital, partial derivatives, mean value, maxima/minima, Taylor, series": [
     { q: "Standard limits as x → 0", a: "sin x/x → 1 · tan x/x → 1 · ln(1+x)/x → 1 · (e<sup>x</sup> − 1)/x → 1 · (1 + x)<sup>1/x</sup> → e · (1 + ax)<sup>1/x</sup> → e<sup>a</sup> · x<sup>x</sup> → 1", note: "The booklet also lists sin x/x → 1 as x → ∞; that one is 0." },
     { q: "Limits as x → ∞ and x → a", a: "(1 + 1/x)<sup>x</sup> → e · (1 + a/x)<sup>x</sup> → e<sup>a</sup> · x<sup>1/x</sup> → 1 · (x<sup>n</sup> − a<sup>n</sup>)/(x − a) → n a<sup>n−1</sup> as x → a" },
     { q: "Maximum, minimum or inflection at x = a", a: "f′(a) = 0 and f″(a) &lt; 0: maximum · f′(a) = 0 and f″(a) &gt; 0: minimum · f″(a) = 0 and f‴(a) ≠ 0: inflection", tip: "Frown (−) at the top, smile (+) at the bottom." },
@@ -58,12 +58,12 @@ OS.FORMULAS = {
     { q: "Unit normal and angle between surfaces", a: "N̂ = ∇f / |∇f| · cos θ = ∇f·∇g / (|∇f| |∇g|)" },
     { q: "Directional derivative", a: "D<sub>a</sub>f = ∇f · a / |a|", tip: "Gradient dotted with the unit direction." }
   ],
-  "Differential equations — first order, higher order, Euler": [
+  "Differential equations — first order, higher order, Cauchy and Euler": [
     { q: "Integrating factor of dy/dx + P(x)y = Q(x)", a: "IF = e<sup>∫P dx</sup>; y·IF = ∫Q·IF dx + C", src: "added" },
     { q: "Order and degree of an ODE", a: "Order = highest derivative; degree = power of that derivative once the equation is free of radicals in derivatives", src: "added" },
     { q: "Cauchy–Euler equation x<sup>2</sup>y″ + axy′ + by = 0", a: "Put x = e<sup>z</sup> (or y = x<sup>m</sup>): m(m−1) + am + b = 0", src: "added" }
   ],
-  "Probability — Bayes and the four distributions": [
+  "Probability — joint, conditional, Bayes and the four distributions": [
     { q: "Mean and variance of a random variable", a: "μ = E(X) = Σ x p(x) (or ∫ x f(x) dx) · Var(X) = E(X<sup>2</sup>) − [E(X)]<sup>2</sup>", note: "E(c) = c, E(aX) = aE(X).", tip: "\"Mean of the square minus square of the mean\"." },
     { q: "Binomial distribution", a: "P(x) = <sup>n</sup>C<sub>x</sub> p<sup>x</sup> q<sup>n−x</sup> · mean np · variance npq", tip: "Variance is always smaller than the mean (q &lt; 1)." },
     { q: "Poisson distribution", a: "P(x) = e<sup>−λ</sup> λ<sup>x</sup> / x! · mean = variance = λ", tip: "Poisson: one number, λ, does everything." },
@@ -71,7 +71,7 @@ OS.FORMULAS = {
     { q: "Exponential distribution", a: "f(x) = λe<sup>−λx</sup> · mean 1/λ · variance 1/λ<sup>2</sup>" },
     { q: "Bayes' theorem", a: "P(A<sub>i</sub>|B) = P(B|A<sub>i</sub>)P(A<sub>i</sub>) / Σ P(B|A<sub>j</sub>)P(A<sub>j</sub>)", src: "added" }
   ],
-  "Statistics — descriptive, regression, correlation": [
+  "Statistics — descriptive, Pearson correlation, linear regression": [
     { q: "Median of n ordered items", a: "n odd: the ((n + 1)/2)th item · n even: average of the (n/2)th and (n/2 + 1)th items" },
     { q: "Mean, median and mode (empirical rule)", a: "Mode = 3 Median − 2 Mean" },
     { q: "Geometric and harmonic means", a: "GM = (x<sub>1</sub>x<sub>2</sub>…x<sub>n</sub>)<sup>1/n</sup> · 1/HM = (1/n) Σ 1/x<sub>i</sub>", tip: "AM ≥ GM ≥ HM." },
@@ -81,7 +81,7 @@ OS.FORMULAS = {
     { q: "Coefficient of determination from residuals", a: "r<sup>2</sup> = 1 − SS<sub>res</sub> / SS<sub>tot</sub>", src: "added" },
     { q: "Least-squares slope", a: "b = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)<sup>2</sup>; a = ȳ − b x̄", src: "added" }
   ],
-  "Numerical methods — roots, interpolation, Simpson, ODE steps": [
+  "Numerical methods — linear equations, interpolation, trapezoidal/Simpson, ODE steps": [
     { q: "Trapezoidal rule", a: "(h/2)[(y<sub>0</sub> + y<sub>n</sub>) + 2(y<sub>1</sub> + … + y<sub>n−1</sub>)]" },
     { q: "Simpson's ⅓ rule (n even)", a: "(h/3)[(y<sub>0</sub> + y<sub>n</sub>) + 4(odd y) + 2(even y)]", tip: "1-4-2-4-…-4-1." },
     { q: "Simpson's ⅜ rule (n a multiple of 3)", a: "(3h/8)[(y<sub>0</sub> + y<sub>n</sub>) + 3(y<sub>1</sub> + y<sub>2</sub> + y<sub>4</sub> + y<sub>5</sub> + …) + 2(y<sub>3</sub> + y<sub>6</sub> + …)]", note: "h = (b − a)/n.", tip: "1-3-3-2-3-3-…-1: every third ordinate gets 2." },
@@ -400,7 +400,7 @@ OS.FORMULAS = {
     { q: "M/M/1: time in the system and in the queue", a: "W<sub>s</sub> = 1 / (μ − λ) · W<sub>q</sub> = λ / [μ(μ − λ)]", tip: "Little's law: L = λW for both." },
     { q: "M/M/1: other results", a: "P(n or more in the system) = ρ<sup>n</sup> · length of a non-empty queue = μ / (μ − λ)" }
   ],
-  "Mine size and life, ultimate pit design": [
+  "Mine planning components, mine size and life, ultimate pit design": [
     { q: "Taylor's rule", a: "Life ≈ 0.2 × T<sup>¼</sup> years (T = reserve in tonnes) ⇒ production ≈ 5 T<sup>¾</sup> t/yr", note: "The booklet labels 0.2 T<sup>¼</sup> as production; it is the life in years.", tip: "Fourth root of the reserve, divided by five." }
   ],
   "Equipment selection and facility location": [

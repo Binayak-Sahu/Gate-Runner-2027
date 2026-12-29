@@ -1,5 +1,5 @@
 /* Offline-first cache. Bump CACHE when you ship a change. */
-const CACHE = 'gate-runner-v5';
+const CACHE = 'gate-runner-v6';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './assets/favicon.svg',
   './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png',

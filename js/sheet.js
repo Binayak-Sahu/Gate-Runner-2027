@@ -56,7 +56,7 @@ window.OS = window.OS || {};
         });
         if (grpHtml) subHtml += `<h4 class="fgroup">${esc(group)}</h4>` + grpHtml;
       });
-      if (subHtml) html += `<div class="fsubject card"><h3>${esc(sub)}</h3>${subHtml}</div>`;
+      if (subHtml) html += `<div class="fsubject card"><h3>${C.SUBJECT_NO[sub] ? C.SUBJECT_NO[sub] + '. ' : ''}${esc(sub)}</h3>${subHtml}</div>`;
     });
     $('fCount').textContent = shown + (shown === 1 ? ' formula' : ' formulas');
     host.innerHTML = html || `<p class="squadnote">Nothing matches “${esc(q)}”.</p>`;

@@ -43,6 +43,8 @@ window.OS = window.OS || {};
   function readSubject(v) {
     const n = norm(v);
     if (!n) return null;
+    const was = Object.keys(OS.OLD_SUBJECT).find(k => norm(k) === n);   // sheets saved under the old tab names
+    if (was) return OS.OLD_SUBJECT[was];
     return C.SUBJECT_ORDER.find(sub => norm(sub) === n)
       || C.SUBJECT_ORDER.find(sub => norm(sub).startsWith(n) || n.startsWith(norm(sub)))
       || null;
@@ -205,7 +207,7 @@ window.OS = window.OS || {};
         ch.t = ch.t || 0; ch.tS = ch.tS || 0; ch.tC = ch.tC || 0;
         ch.w = typeof ch.w === 'number' ? ch.w : 1;
         ch.School = ch.School || 'NYS';
-        if (!ch.group) ch.group = OS.GROUP_OF[ch.name] || 'Other topics';
+        OS.placeTopic(ch);      // where the syllabus has it now; marks untouched
         ch.Coaching = ch.Coaching || 'NYS';
         C.BOOKS.forEach(b => {
           if (!OS.bookApplies(b.key, ch.subject)) { delete ch.books[b.key]; return; }
@@ -532,7 +534,7 @@ window.OS = window.OS || {};
       const head = ['Subject', 'Tier', 'Topic', ...C.COVERAGE.map(OS.covLabel), ...C.BOOK_KEYS];
       const order = s => C.SUBJECT_ORDER.indexOf(s);
       const rows = this.live().slice().sort((a, b) =>
-        order(a.subject) - order(b.subject) || a.cls - b.cls || a.seq - b.seq);
+        order(a.subject) - order(b.subject) || a.seq - b.seq);
       return [head, ...rows.map(ch => [
         ch.subject, OS.clsShort(ch.cls), ch.name, ch.School, ch.Coaching,
         ...C.BOOK_KEYS.map(k => ch.books[k] ? ch.books[k].s : '')
